@@ -55,6 +55,10 @@ likely to be relevant.
      - h-series
      - Focuses on semantic understanding of text.
      - :doc:`dory`, :ref:`Hardware Requirements <lab/models:Hardware Requirements>`
+   * - ELAS Fusion
+     - f-series
+     - Combines keyword and semantic features in one model.
+     - :doc:`dory`, :ref:`Hardware Requirements <lab/models:Hardware Requirements>`
 
 For most users, the pre-configured ELAS models are sufficient. However, if you
 want more control, you can create custom models by mixing and matching
@@ -223,6 +227,50 @@ For more information about the `mxbai-embed-large-v1` feature extractor and its
 capabilities, refer to the official documentation provided in the ASReview Dory
 extension.
 
+ELAS Fusion
+~~~~~~~~~~~
+
+The ELAS Fusion models combine the keyword features of the ELAS Ultra models
+(TF-IDF) with the semantic features of the ELAS Heavy models (mxbai embeddings)
+in a single model. Keyword and semantic signals complement each other: which of
+the two works better differs per review and is hard to predict in advance. A
+fusion model uses both, so you don't have to choose.
+
+Key features of ELAS Fusion:
+
+- **Keyword and Semantic Features**: Learns from exact term matches and from the
+  meaning of the text at the same time.
+- **No Need to Choose**: In simulations on the SYNERGY+ datasets, ELAS f1 did
+  about as well as picking, per review in hindsight, the better of an Ultra and
+  a Heavy model.
+
+Requirements for ELAS Fusion:
+
+- **Dory extension**: The ELAS Fusion models require the :doc:`dory`
+  extension for feature extraction. Install the extension using the following
+  command: ``pip install asreview-dory``.
+- **Hardware**: These models compute the same embeddings as the ELAS Heavy
+  models and have similar hardware requirements. See the section on
+  :ref:`Hardware Requirements <lab/models:Hardware Requirements>` for more
+  details.
+
+The following table outlines the components of the ELAS Fusion model for its
+various versions:
+
+.. list-table:: ELAS Fusion versions
+  :header-rows: 1
+
+  * - Model
+    - Feature Extractor
+    - Classifier
+    - Querier
+    - Balancer
+  * - ELAS f1
+    - TF-IDF + mxbai-embed-large-v1
+    - SVM
+    - Maximum
+    - Balanced
+
 Custom ELAS Models
 ~~~~~~~~~~~~~~~~~~
 
@@ -279,13 +327,13 @@ Hardware Requirements
 The hardware requirements for running AI models in ASReview LAB vary depending
 on the complexity of the model. The ELAS Ultra models are lightweight and can
 run efficiently on most modern systems, including laptops and desktops, without
-requiring specialized hardware. In contrast, the ELAS Multilingual and ELAS
-Heavy models utilize advanced machine learning techniques and feature
-extractors, making them computationally intensive. These models often require
-significant CPU or GPU power to perform efficiently, especially when working
-with large datasets.
+requiring specialized hardware. In contrast, the ELAS Multilingual, ELAS
+Heavy, and ELAS Fusion models utilize advanced machine learning techniques and
+feature extractors, making them computationally intensive. These models often
+require significant CPU or GPU power to perform efficiently, especially when
+working with large datasets.
 
-For optimal performance, ELAS Multilingual and ELAS Heavy models are better
+For optimal performance, ELAS Multilingual, ELAS Heavy, and ELAS Fusion models are better
 suited for server installations or systems equipped with dedicated GPUs. If you
 plan to use these models, ensure that your hardware includes a multi-core
 processor with high clock speed and at least 16 GB of RAM. Some operating
