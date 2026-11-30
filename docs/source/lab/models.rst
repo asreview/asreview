@@ -208,6 +208,11 @@ various versions:
     - Classifier
     - Querier
     - Balancer
+  * - ELAS h5
+    - TF-IDF + mxbai-embed-large-v1
+    - SVM
+    - Maximum
+    - Balanced
   * - ELAS h4
     - mxbai-embed-large-v1
     - SVM
@@ -218,6 +223,12 @@ various versions:
     - SVM
     - Maximum
     - Balanced
+
+ELAS h5 adds the keyword features of the ELAS Ultra models (TF-IDF) to the
+semantic features, and learns from both in a single model. Which of the two
+works better differs per review and is hard to predict in advance. In
+simulations on the SYNERGY+ datasets, ELAS h5 did about as well as picking, per
+review in hindsight, the better of an Ultra and a Heavy model.
 
 For more information about the `mxbai-embed-large-v1` feature extractor and its
 capabilities, refer to the official documentation provided in the ASReview Dory
