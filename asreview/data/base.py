@@ -30,8 +30,8 @@ class BaseReader(ABC):
     # names. For example, ASReview allows both 'title' or 'primary_title' for the
     # title column. The format is {record_column_name: [list of input column names]},
     # where the list of input column names is in order from most important to least
-    # important. So when the input dataset contains two possible input columns for a
-    # record column, it will pick the first it finds in the list.
+    # important. A column with the record column name takes precedence. For titles
+    # and abstracts, missing values fall back to the next available column per row.
     # If a field is not in this mapping, only the record column is allowed as input
     # column.
     __alternative_column_names__: ClassVar[dict[str, list[str]]] = {
@@ -172,9 +172,9 @@ class BaseReader(ABC):
         -------
         pd.DataFrame
             Dataframe with column names lowercased and stripped of white space. In
-            addition, for the columns in `__alternative_column_names__`, the first
-            alternative column name in the data will be used as input for the column
-            values.
+            addition, columns in `__alternative_column_names__` can supply values
+            under alternative names. Titles and abstracts use the first nonempty
+            value in each row, starting with the standard column name.
         """
         # The original dataset object allowed for uppercase column names.
         # Here I just lowercase all column names, but might cause bugs if we then
@@ -187,10 +187,16 @@ class BaseReader(ABC):
 
         # Allow for alternative column names.
         for column, alternative_columns in cls.__alternative_column_names__.items():
-            if column in df.columns:
-                continue
             for alternative_column in alternative_columns:
-                if alternative_column in df.columns:
+                if alternative_column == column or alternative_column not in df.columns:
+                    continue
+                if column not in df.columns:
                     df[column] = df[alternative_column]
+                elif column in ("title", "abstract"):
+                    values = df[column]
+                    df[column] = values.mask(
+                        values.isna() | values.eq(""), df[alternative_column]
+                    )
+                else:
                     break
         return df
