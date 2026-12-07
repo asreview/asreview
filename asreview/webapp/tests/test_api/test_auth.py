@@ -104,7 +104,7 @@ def test_unsuccessful_signup_invalid_password(client_auth, password):
     r = au.signup_user(client_auth, user)
     # check if we get a 400 status
     assert r.status_code == 400
-    expected_message = f'Password "{password}" does not meet requirements'
+    expected_message = "Password does not meet requirements"
     assert expected_message in r.json["message"]
 
 
@@ -151,8 +151,8 @@ def test_unsuccessful_signin_with_unconfirmed_account(client_auth_verified):
     assert r.status_code == 201
     # try to sign in
     r = au.signin_user(client_auth_verified, user)
-    assert r.status_code == 404
-    assert r.json["message"] == f"User account {user.email} is not confirmed."
+    assert r.status_code == 403
+    assert r.json["message"] == "User account is not confirmed."
 
 
 # Successfully signing in a user must return a 200 response
@@ -184,8 +184,8 @@ def test_unsuccessful_signin_wrong_password(client_auth):
     user.password = "wrong_password"
     # signin
     r = au.signin_user(client_auth, user)
-    assert r.status_code == 404
-    assert r.json["message"] == f"Incorrect password for user {user.identifier}."
+    assert r.status_code == 401
+    assert r.json["message"] == "Incorrect email or password."
 
 
 # Wrong email must return a 404 response and with an appropriate response
@@ -201,8 +201,15 @@ def test_unsuccessful_signin_wrong_email(client_auth):
     user.identifier = "wrong_email@asreview.nl"
     # signin
     r = au.signin_user(client_auth, user)
-    assert r.status_code == 404
-    assert r.json["message"] == f"User account {user.identifier} does not exist."
+    assert r.status_code == 401
+    assert r.json["message"] == "Incorrect email or password."
+
+
+def forgot_password_message(email):
+    return (
+        f"If an account exists for {email}, an email has been sent "
+        "with a code to reset your password."
+    )
 
 
 # ###################
@@ -371,20 +378,23 @@ def test_forgot_password_works(client_auth_verified):
     # signup user
     user = get_user(1)
     r = au.signup_user(client_auth_verified, user)
+    crud.update_user(DB, user, "token", None)
     # forgot password
     r = au.forgot_password(client_auth_verified, user)
     assert r.status_code == 200
-    assert r.json["message"] == f"An email has been sent to {user.email}"
+    assert r.json["message"] == forgot_password_message(user.email)
+    assert "user_id" not in r.json
+    assert crud.get_user_by_identifier(user.identifier).token is not None
 
 
-# Test forgot_password: user not found
+# Test forgot_password: user not found, same response as for existing users
 def test_forgot_password_no_user(client_auth_verified):
     # get user, no signup
     user = get_user(1)
     # forgot password
     r = au.forgot_password(client_auth_verified, user)
-    assert r.status_code == 404
-    assert r.json["message"] == f'User with email "{user.email}" not found.'
+    assert r.status_code == 200
+    assert r.json["message"] == forgot_password_message(user.email)
 
 
 # Test forgot_password: origin is not "asreview"
@@ -394,10 +404,13 @@ def test_forgot_password_wrong_origin(client_auth_verified):
     r = au.signup_user(client_auth_verified, user)
     # get fresh user object and change origin
     user = crud.update_user(DB, user, "origin", "github")
+    user = crud.update_user(DB, user, "token", None)
     # forgot password
     r = au.forgot_password(client_auth_verified, user)
-    assert r.status_code == 404
-    assert r.json["message"] == f"Your account has been created with {user.origin}."
+    assert r.status_code == 200
+    assert r.json["message"] == forgot_password_message(user.email)
+    # no code for accounts without password
+    assert crud.get_user_by_identifier(user.identifier).token is None
 
 
 # Test resetting password when not configured
@@ -448,7 +461,7 @@ def test_reset_password_with_wrong_user_id(client_auth_verified):
     assert r.status_code == 404
     assert (
         r.json["message"]
-        == "User not found, try restarting the forgot-password procedure."
+        == "Token is invalid or too old, restart the forgot-password procedure."
     )
 
 
@@ -576,7 +589,7 @@ def test_incorrectly_update_password_wrong_new_password(client_auth):
     # call update
     r = au.update_user(client_auth, data)
     assert r.status_code == 400
-    expected_message = f'Password "{new_password}" does not meet requirements'
+    expected_message = "Password does not meet requirements"
     assert expected_message in r.json["message"]
 
 

@@ -185,9 +185,7 @@ def test_ext_multiple_account_no_email_same_identifiers(setup_teardown):
     "password", ["", None, "a1!", "aaaaaaaaaaaaa", "1111111111111"]
 )
 def test_password_validation(setup_teardown, password):
-    with pytest.raises(
-        ValueError, match=f'Password "{password!s}" does not meet requirements'
-    ):
+    with pytest.raises(ValueError, match="Password does not meet requirements"):
         User(
             "admin@asreview.nl",
             email="admin@asreview.nl",

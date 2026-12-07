@@ -81,15 +81,15 @@ const SignUpForm = () => {
   });
 
   const { error, isError, mutate, isLoading } = useMutation(BaseAPI.signup, {
-    onSuccess: (data) => {
-      // let email = formik.values.email;
+    onSuccess: (data, variables) => {
       formik.setValues(initialValues, false);
       // if (typeof showNotification === "function") {
       //   showNotification(`A confirmation email has been sent to ${email}.`);
       // }
       if (window.emailVerification) {
-        let userId = data.user_id;
-        navigate(`/confirm_account?user_id=${userId}`);
+        navigate(
+          `/confirm_account?email=${encodeURIComponent(variables.email)}`,
+        );
       } else {
         navigate("/");
       }

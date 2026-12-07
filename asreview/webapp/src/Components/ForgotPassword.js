@@ -17,9 +17,8 @@ const ForgotPassword = ({ showNotification }) => {
   const [email, setEmail] = React.useState("");
 
   const { isLoading, mutate, reset } = useMutation(AuthAPI.forgotPassword, {
-    onSuccess: (data) => {
-      let userId = data.user_id;
-      navigate(`/reset_password?user_id=${userId}`);
+    onSuccess: () => {
+      navigate(`/reset_password?email=${encodeURIComponent(email)}`);
     },
     onError: (data) => {
       console.error("Forgot password error", data);

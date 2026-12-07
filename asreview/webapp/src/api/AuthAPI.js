@@ -171,7 +171,11 @@ class AuthAPI {
     let body = new FormData();
     body.set("password", variables.password);
     body.set("token", variables.token);
-    body.set("user_id", variables.userId);
+    if (variables.email) {
+      body.set("email", variables.email);
+    } else {
+      body.set("user_id", variables.userId);
+    }
 
     const url = auth_url + `reset_password`;
     return new Promise((resolve, reject) => {
@@ -193,7 +197,11 @@ class AuthAPI {
   static confirmAccount(variables) {
     let body = new FormData();
     body.set("token", variables.token);
-    body.set("user_id", variables.userId);
+    if (variables.email) {
+      body.set("email", variables.email);
+    } else {
+      body.set("user_id", variables.userId);
+    }
 
     const url = auth_url + `confirm_account`;
     return new Promise((resolve, reject) => {

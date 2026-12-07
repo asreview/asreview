@@ -124,11 +124,17 @@ def lab_entry_point(argv):
     elif verbosity >= 2:
         logging.basicConfig(level=logging.DEBUG)
 
+    # --enable-auth switches authentication on. Without it, leave the value to
+    # ASREVIEW_LAB_AUTHENTICATION (see table below) or the config file.
+    authentication = args.authentication or (
+        None if "ASREVIEW_LAB_AUTHENTICATION" in os.environ else False
+    )
+
     app = create_app(
         config_path=args.config_path,
         secret_key=args.secret_key,
         salt=args.salt,
-        authentication=args.authentication,
+        authentication=authentication,
     )
 
     # By default, the application is authenticated but lab is not.

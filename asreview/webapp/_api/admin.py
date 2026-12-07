@@ -68,8 +68,9 @@ def get_users():
             user_list.append(user_data)
 
         return jsonify({"users": user_list}), 200
-    except SQLAlchemyError as e:
-        return jsonify({"message": f"Database error: {e!s}"}), 500
+    except SQLAlchemyError:
+        logger.exception("Database error.")
+        return jsonify({"message": "Database error."}), 500
 
 
 @bp.route("/users", methods=["POST"])
@@ -133,12 +134,13 @@ def create_user():
     except ValueError as e:
         DB.session.rollback()
         return jsonify({"message": f"Validation error: {e!s}"}), 400
-    except IntegrityError as e:
+    except IntegrityError:
         DB.session.rollback()
-        return jsonify({"message": f"User already exists: {e!s}"}), 409
-    except SQLAlchemyError as e:
+        return jsonify({"message": "User already exists."}), 409
+    except SQLAlchemyError:
         DB.session.rollback()
-        return jsonify({"message": f"Database error: {e!s}"}), 500
+        logger.exception("Database error.")
+        return jsonify({"message": "Database error."}), 500
 
 
 @bp.route("/users/bulk-import", methods=["POST"])
@@ -238,13 +240,14 @@ def bulk_import_users():
                         "error": f"Validation error: {e!s}",
                     }
                 )
-            except Exception as e:
+            except Exception:
+                logger.exception("Failed to create user.")
                 has_validation_errors = True
                 failed.append(
                     {
                         "name": user_data.get("name", ""),
                         "email": user_data.get("email", ""),
-                        "error": f"Error: {e!s}",
+                        "error": "Failed to create user.",
                     }
                 )
 
@@ -271,12 +274,14 @@ def bulk_import_users():
             }
         ), status_code
 
-    except SQLAlchemyError as e:
+    except SQLAlchemyError:
         DB.session.rollback()
-        return jsonify({"message": f"Database error: {e!s}"}), 500
-    except Exception as e:
+        logger.exception("Database error.")
+        return jsonify({"message": "Database error."}), 500
+    except Exception:
         DB.session.rollback()
-        return jsonify({"message": f"Error: {e!s}"}), 500
+        logger.exception("Error importing users.")
+        return jsonify({"message": "Error importing users."}), 500
 
 
 @bp.route("/users/<int:user_id>", methods=["PUT"])
@@ -344,12 +349,15 @@ def update_user(user_id):
     except ValueError as e:
         DB.session.rollback()
         return jsonify({"message": f"Validation error: {e!s}"}), 400
-    except IntegrityError as e:
+    except IntegrityError:
         DB.session.rollback()
-        return jsonify({"message": f"Integrity error: {e!s}"}), 409
-    except SQLAlchemyError as e:
+        return jsonify(
+            {"message": "A user with this email or identifier already exists."}
+        ), 409
+    except SQLAlchemyError:
         DB.session.rollback()
-        return jsonify({"message": f"Database error: {e!s}"}), 500
+        logger.exception("Database error.")
+        return jsonify({"message": "Database error."}), 500
 
 
 @bp.route("/users/<int:user_id>", methods=["DELETE"])
@@ -376,9 +384,10 @@ def delete_user(user_id):
             {"message": "User deleted successfully", "deleted_user": user_info}
         ), 200
 
-    except SQLAlchemyError as e:
+    except SQLAlchemyError:
         DB.session.rollback()
-        return jsonify({"message": f"Database error: {e!s}"}), 500
+        logger.exception("Database error.")
+        return jsonify({"message": "Database error."}), 500
 
 
 @bp.route("/users/batch-delete", methods=["POST"])
@@ -430,12 +439,14 @@ def batch_delete_users():
             }
         ), 200
 
-    except SQLAlchemyError as e:
+    except SQLAlchemyError:
         DB.session.rollback()
-        return jsonify({"message": f"Database error: {e!s}"}), 500
-    except Exception as e:
+        logger.exception("Database error.")
+        return jsonify({"message": "Database error."}), 500
+    except Exception:
         DB.session.rollback()
-        return jsonify({"message": f"Error: {e!s}"}), 500
+        logger.exception("Error deleting users.")
+        return jsonify({"message": "Error deleting users."}), 500
 
 
 @bp.route("/users/<int:user_id>", methods=["GET"])
@@ -509,8 +520,9 @@ def get_user(user_id):
 
         return jsonify({"user": user_data}), 200
 
-    except SQLAlchemyError as e:
-        return jsonify({"message": f"Database error: {e!s}"}), 500
+    except SQLAlchemyError:
+        logger.exception("Database error.")
+        return jsonify({"message": "Database error."}), 500
 
 
 @bp.route("/projects", methods=["GET"])
@@ -599,7 +611,7 @@ def get_all_projects():
                         else "Unknown",
                         "name": "Error Loading Project",
                         "status": "error",
-                        "error": str(e),
+                        "error": "Could not load project",
                     }
                 )
 
@@ -617,11 +629,12 @@ def get_all_projects():
             {"projects": project_list, "total_count": len(project_list)}
         ), 200
 
-    except SQLAlchemyError as e:
-        return jsonify({"message": f"Database error: {e!s}"}), 500
-    except Exception as e:
-        logger.error(f"Error retrieving projects: {e}")
-        return jsonify({"message": f"Error retrieving projects: {e!s}"}), 500
+    except SQLAlchemyError:
+        logger.exception("Database error.")
+        return jsonify({"message": "Database error."}), 500
+    except Exception:
+        logger.exception("Error retrieving projects.")
+        return jsonify({"message": "Error retrieving projects."}), 500
 
 
 @bp.route("/projects/batch-delete", methods=["POST"])
@@ -689,13 +702,14 @@ def batch_delete_projects():
             200,
         )
 
-    except SQLAlchemyError as e:
+    except SQLAlchemyError:
         DB.session.rollback()
-        return jsonify({"message": f"Database error: {e!s}"}), 500
-    except Exception as e:
+        logger.exception("Database error.")
+        return jsonify({"message": "Database error."}), 500
+    except Exception:
         DB.session.rollback()
-        logger.error(f"Error batch deleting projects: {e}")
-        return jsonify({"message": f"Error deleting projects: {e!s}"}), 500
+        logger.exception("Error deleting projects.")
+        return jsonify({"message": "Error deleting projects."}), 500
 
 
 @bp.route("/projects/<int:project_id>/transfer-ownership", methods=["POST"])
@@ -759,13 +773,14 @@ def transfer_project_ownership(project_id):
     except ValueError as e:
         DB.session.rollback()
         return jsonify({"message": f"Validation error: {e!s}"}), 400
-    except SQLAlchemyError as e:
+    except SQLAlchemyError:
         DB.session.rollback()
-        return jsonify({"message": f"Database error: {e!s}"}), 500
-    except Exception as e:
+        logger.exception("Database error.")
+        return jsonify({"message": "Database error."}), 500
+    except Exception:
         DB.session.rollback()
-        logger.error(f"Error transferring project ownership: {e}")
-        return jsonify({"message": f"Error transferring project ownership: {e!s}"}), 500
+        logger.exception("Error transferring project ownership.")
+        return jsonify({"message": "Error transferring project ownership."}), 500
 
 
 @bp.route("/projects/<int:project_id>/add-member", methods=["POST"])
@@ -813,14 +828,14 @@ def add_project_member(project_id):
             {"message": "Member added successfully", "user": user_props}
         ), 200
 
-    except SQLAlchemyError as e:
+    except SQLAlchemyError:
         DB.session.rollback()
-        logger.exception(e)
-        return jsonify({"message": f"Database error: {e!s}"}), 500
-    except Exception as e:
+        logger.exception("Database error.")
+        return jsonify({"message": "Database error."}), 500
+    except Exception:
         DB.session.rollback()
-        logger.exception(e)
-        return jsonify({"message": f"Error adding member: {e!s}"}), 500
+        logger.exception("Error adding member.")
+        return jsonify({"message": "Error adding member."}), 500
 
 
 # Please note: the Task Manager is running in an independent process. It might
@@ -899,9 +914,9 @@ def get_task_queue_status():
             session.close()
             engine.dispose()
 
-    except Exception as e:
-        logger.error(f"Error retrieving task queue status: {e}")
-        return jsonify({"message": f"Error retrieving task queue status: {e!s}"}), 500
+    except Exception:
+        logger.exception("Error retrieving task queue status.")
+        return jsonify({"message": "Error retrieving task queue status."}), 500
 
 
 @bp.route("/task-queue-reset", methods=["POST"])
@@ -951,9 +966,9 @@ def reset_task_queue():
             }
         ), 200
 
-    except Exception as e:
-        logger.error(f"Error resetting task queue: {e}")
-        return jsonify({"message": f"Error resetting task queue: {e!s}"}), 500
+    except Exception:
+        logger.exception("Error resetting task queue.")
+        return jsonify({"message": "Error resetting task queue."}), 500
 
 
 def _ensure_utc_timezone(dt):
@@ -1002,8 +1017,9 @@ def _get_task_manager_status():
         }
     except ConnectionRefusedError:
         return {"status": "offline", "error": "Task Manager is not running"}
-    except Exception as e:
+    except Exception:
+        logger.warning("Failed to connect to Task Manager.", exc_info=True)
         return {
             "status": "error",
-            "error": f"Failed to connect to Task Manager: {e!s}",
+            "error": "Failed to connect to Task Manager.",
         }

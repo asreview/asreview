@@ -30,6 +30,11 @@ def get_project_path(folder_id):
         authentication, the folder_id is equal to the project_id. Otherwise,
         this is equal to {project_owner_id}_{project_id}.
     """
+    # the folder must be a direct child of the projects folder
+    folder_id = str(folder_id)
+    if folder_id in ("", ".", "..") or "/" in folder_id or "\\" in folder_id:
+        raise ValueError(f"Invalid project id '{folder_id}'.")
+
     return Path(asreview_path(), folder_id)
 
 

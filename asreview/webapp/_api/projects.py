@@ -27,6 +27,7 @@ import time
 import zipfile
 from dataclasses import asdict
 from pathlib import Path
+from urllib.parse import urlparse
 from uuid import uuid4
 
 import datahugger
@@ -71,6 +72,7 @@ from asreview.project.exceptions import ProjectNotFoundError
 from asreview.project.migration import detect_version
 from asreview.project.migration import migrate_project
 from asreview.utils import _get_filename_from_url
+from asreview.utils import _is_url
 from asreview.webapp import DB
 from asreview.webapp._api.utils import add_id_to_tags
 from asreview.webapp._api.utils import get_all_model_components
@@ -98,6 +100,21 @@ except importlib.metadata.PackageNotFoundError:
 
 
 bp = Blueprint("api", __name__, url_prefix="/api")
+
+
+class TaskManagerUnavailableError(RuntimeError):
+    pass
+
+
+# Messages of these errors are meant for users. Other errors are logged.
+USER_FACING_ERRORS = (ValueError, ProjectError, TaskManagerUnavailableError)
+
+
+def _error_message(err, message):
+    """Append the error to the message if it is meant for users."""
+    if isinstance(err, USER_FACING_ERRORS) and str(err):
+        return f"{message} {err}"
+    return message
 
 
 def _fill_last_ranking(project, ranking):
@@ -151,7 +168,7 @@ def _run_model(project):
             # send
             client_socket.sendall(json.dumps(payload).encode("utf-8"))
         except OSError:
-            raise RuntimeError("Queue manager is not alive.")
+            raise TaskManagerUnavailableError("Queue manager is not alive.")
         finally:
             client_socket.close()
 
@@ -160,6 +177,25 @@ def _run_model(project):
             run_simulation(project)
         else:
             run_model(project)
+
+
+def _check_dataset_id(dataset_id):
+    """Accept identifiers of installed datasets only."""
+    if (
+        _is_url(dataset_id)
+        or "/" in dataset_id
+        or "\\" in dataset_id
+        or Path(dataset_id).exists()
+    ):
+        raise ValueError(f"Dataset '{dataset_id}' not found.")
+    return dataset_id
+
+
+def _check_dataset_url(url):
+    """Accept http(s) URLs only."""
+    if not (_is_url(url) and urlparse(url).scheme.lower() in ("http", "https")):
+        raise ValueError("Only http(s) URLs are supported.")
+    return url
 
 
 def generate_invitation_token(project):
@@ -195,23 +231,19 @@ def value_error(e):
 
 @bp.errorhandler(ProjectNotFoundError)
 def project_not_found(e):
-    message = str(e) if str(e) else "Project not found."
-    logger.exception(message)
-    return jsonify(message=message), 404
+    logger.exception(e)
+    return jsonify(message="Project not found."), 404
 
 
 @bp.errorhandler(InternalServerError)
 def error_500(e):
     original = getattr(e, "original_exception", None)
+    logger.exception(original or e)
 
-    if original is None or str(e.original_exception) == "":
-        # direct 500 error, such as abort(500)
-        logger.exception(e)
-        return jsonify(message="Whoops, something went wrong."), 500
+    if isinstance(original, USER_FACING_ERRORS) and str(original):
+        return jsonify(message=str(original)), 500
 
-    # wrapped unhandled error
-    logger.error(e.original_exception)
-    return jsonify(message=str(e.original_exception)), 500
+    return jsonify(message="Whoops, something went wrong."), 500
 
 
 # routes
@@ -276,11 +308,11 @@ def api_create_project():
 
         try:
             if request.form.get("plugin", None):
-                project.add_dataset(request.form["plugin"])
+                project.add_dataset(_check_dataset_id(request.form["plugin"]))
             elif request.form.get("benchmark", None):
-                project.add_dataset(request.form["benchmark"])
+                project.add_dataset(_check_dataset_id(request.form["benchmark"]))
             elif request.form.get("url", None):
-                project.add_dataset(request.form["url"])
+                project.add_dataset(_check_dataset_url(request.form["url"]))
             elif "file" in request.files:
                 project.add_dataset(
                     secure_filename(request.files["file"].filename),
@@ -303,7 +335,11 @@ def api_create_project():
 
             logger.exception(err)
             return (
-                jsonify(message=f"Failed to create project for this dataset. {err}"),
+                jsonify(
+                    message=_error_message(
+                        err, "Failed to create project for this dataset."
+                    )
+                ),
                 400,
             )
 
@@ -351,7 +387,8 @@ def api_upgrade_projects(projects):
                     project.project_path, project_file_version, asr.Project.VERSION
                 )
         except Exception as err:
-            errors.append(str(err))
+            logger.exception(err)
+            errors.append(_error_message(err, "Failed to upgrade a project."))
             continue
 
     if errors:
@@ -387,7 +424,13 @@ def api_get_project_info(project):
 def api_update_project_info(project):
     """Update project info"""
 
-    update_dict = request.form.to_dict()
+    # Only metadata can be changed; fields like id, mode and datasets are
+    # managed by the server.
+    update_dict = {
+        k: v
+        for k, v in request.form.to_dict().items()
+        if k in ("name", "authors", "description", "tags")
+    }
 
     if "name" in update_dict and len(update_dict["name"]) == 0:
         raise ValueError("Project title should be at least 1 character")
@@ -780,7 +823,7 @@ def api_train(project):
 
     except Exception as err:
         logger.exception(err)
-        message = f"Failed to train the model. {err}"
+        message = _error_message(err, "Failed to train the model.")
         return jsonify(message=message), 400
 
     return jsonify({"success": True})
@@ -1508,7 +1551,8 @@ def api_get_record(project):
     del item["state"]["user_id"]
 
     try:
-        item["error"] = project.get_review_error()
+        error = project.get_review_error()
+        item["error"] = {k: v for k, v in error.items() if k != "traceback"}
     except ValueError:
         pass
 
@@ -1569,7 +1613,7 @@ def api_resolve_uri():
     if uri and uri.startswith("10."):
         uri = f"https://doi.org/{uri}"
 
-    filename = _get_filename_from_url(uri)
+    filename = _get_filename_from_url(_check_dataset_url(uri))
 
     reader_keys = [e.name for e in extensions("readers")]
 
@@ -1651,12 +1695,10 @@ def generate_project_invitation_link(project_id):
                 ),
                 200,
             )
-        except SQLAlchemyError as e:
+        except SQLAlchemyError:
             DB.session.rollback()
-            response = (
-                jsonify({"message": f"Error generating invitation link: {e!s}"}),
-                500,
-            )
+            logger.exception("Error generating invitation link.")
+            response = (jsonify({"message": "Error generating invitation link."}), 500)
 
     return response
 
@@ -1681,11 +1723,9 @@ def revoke_project_invitation_link(project_id):
                 jsonify({"message": "Invitation link revoked successfully"}),
                 200,
             )
-        except SQLAlchemyError as e:
+        except SQLAlchemyError:
             DB.session.rollback()
-            response = (
-                jsonify({"message": f"Error revoking invitation link: {e!s}"}),
-                500,
-            )
+            logger.exception("Error revoking invitation link.")
+            response = (jsonify({"message": "Error revoking invitation link."}), 500)
 
     return response

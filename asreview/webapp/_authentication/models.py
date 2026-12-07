@@ -13,8 +13,9 @@
 # limitations under the License.
 
 import datetime as dt
-import random
+import hmac
 import re
+import secrets
 from pathlib import Path
 
 from flask_login import UserMixin
@@ -162,7 +163,7 @@ class User(UserMixin, DB.Model):
     def set_token(self):
         """Set token data (used in email verification after
         init, and for forgot-password"""
-        token_number = random.randint(0, 999999)
+        token_number = secrets.randbelow(1_000_000)
 
         self.token = f"{token_number:06d}"
         # naive UTC, to stay comparable across DST transitions
@@ -198,6 +199,12 @@ class User(UserMixin, DB.Model):
         self.token_created_at = None
         return self
 
+    def token_matches(self, provided_token):
+        """Checks whether provided token is correct (ignoring expiry)"""
+        return bool(self.token) and hmac.compare_digest(
+            self.token.encode("utf-8"), str(provided_token).encode("utf-8")
+        )
+
     def token_valid(self, provided_token, max_minutes=20):
         """Checks whether provided token is correct and still valid"""
         # there must be a token and a timestamp
@@ -205,7 +212,7 @@ class User(UserMixin, DB.Model):
             now = dt.datetime.now(dt.timezone.utc).replace(tzinfo=None)
             diff = (now - self.token_created_at).total_seconds()
             # return if token is correct and we are still before deadline
-            return self.token == provided_token and diff <= max_minutes * 60
+            return self.token_matches(provided_token) and diff <= max_minutes * 60
         else:
             return False
 
@@ -230,7 +237,7 @@ class User(UserMixin, DB.Model):
         if bool(password) and User.valid_password(password):
             return generate_password_hash(password)
         else:
-            raise ValueError(f'Password "{password}" does not meet requirements.')
+            raise ValueError("Password does not meet requirements.")
 
     def __repr__(self):
         return f"<User {self.email!r}, id: {self.id}>"

@@ -23,6 +23,7 @@ except ImportError:
     import tomli as tomllib
 
 from flask import Flask
+from flask import jsonify
 from flask import redirect
 from flask import request
 from flask import send_from_directory
@@ -47,6 +48,40 @@ from asreview.webapp.utils import asreview_path
 
 logger = logging.getLogger(__name__)
 
+UNSAFE_METHODS = {"POST", "PUT", "PATCH", "DELETE"}
+
+
+def _allowed_origins(app):
+    origins = app.config.get("CORS_ORIGINS", None) or []
+    if isinstance(origins, str):
+        origins = [origins]
+    return {str(origin).rstrip("/") for origin in origins}
+
+
+def _add_request_protection(app):
+    """Reject cross-site state-changing requests and set baseline headers."""
+
+    @app.before_request
+    def reject_cross_site_requests():
+        # Browsers send Sec-Fetch-Site with every request. Clients that don't
+        # (scripts, tests, old browsers) are not affected by this check.
+        if request.method not in UNSAFE_METHODS or request.headers.get(
+            "Sec-Fetch-Site", "same-origin"
+        ) in ("same-origin", "none"):
+            return None
+
+        allowed = _allowed_origins(app)
+        if "*" in allowed or request.headers.get("Origin", "").rstrip("/") in allowed:
+            return None
+
+        return jsonify({"message": "Cross-site request blocked."}), 403
+
+    @app.after_request
+    def set_security_headers(response):
+        response.headers.setdefault("X-Frame-Options", "SAMEORIGIN")
+        response.headers.setdefault("Referrer-Policy", "same-origin")
+        return response
+
 
 def create_app(**config_vars):
     """Create a new ASReview webapp.
@@ -69,7 +104,10 @@ def create_app(**config_vars):
     )
 
     app.config.from_prefixed_env("ASREVIEW_LAB")
-    app.config.from_mapping(**{k.upper(): v for k, v in config_vars.items()})
+    # Unset arguments (None) must not overwrite values from the environment.
+    app.config.from_mapping(
+        **{k.upper(): v for k, v in config_vars.items() if v is not None}
+    )
     if config_fp := app.config.get("CONFIG_PATH", None):
         app.config.from_file(Path(config_fp).absolute(), load=tomllib.load, text=False)
 
@@ -77,7 +115,16 @@ def create_app(**config_vars):
     if app.debug and not app.config.get("CORS_ORIGINS", None):
         app.config["CORS_ORIGINS"] = ["http://localhost:3000", "http://127.0.0.1:3000"]
 
-    CORS(app, supports_credentials=True, expose_headers=["Content-Disposition"])
+    # Only allow cross-origin requests from explicitly configured origins.
+    if app.config.get("CORS_ORIGINS", None):
+        CORS(app, supports_credentials=True, expose_headers=["Content-Disposition"])
+
+    # Default to SameSite=Lax for the session cookies.
+    for cookie_samesite in ["SESSION_COOKIE_SAMESITE", "REMEMBER_COOKIE_SAMESITE"]:
+        if app.config.get(cookie_samesite, None) is None:
+            app.config[cookie_samesite] = "Lax"
+
+    _add_request_protection(app)
 
     with app.app_context():
         app.register_blueprint(projects.bp)
