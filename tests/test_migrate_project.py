@@ -1,4 +1,6 @@
 import shutil
+from datetime import datetime
+from datetime import timezone
 from pathlib import Path
 
 import jsonschema
@@ -49,6 +51,21 @@ def test_project_migration_1_to_3(tmpdir):
     with open(asreview_v1_file, "rb") as f:
         project = asr.Project.load(f, tmpdir, safe_import=True)
     assert_valid_project(project)
+
+    # Version 1 stores datetime strings, newer versions store Unix seconds. The
+    # conversion must not depend on the datetime resolution pandas infers (pandas 3
+    # parses to microseconds instead of nanoseconds).
+    with project.db as db:
+        result_times = db.get_results_table()["time"]
+        ranking_times = db.get_last_ranking_table()["time"]
+
+    def unix(*args):
+        return pytest.approx(datetime(*args, tzinfo=timezone.utc).timestamp(), abs=1e-3)
+
+    assert result_times.min() == unix(2024, 1, 9, 16, 58, 24, 133515)
+    assert result_times.max() == unix(2024, 1, 9, 16, 58, 58, 252752)
+    assert ranking_times.min() == unix(2024, 1, 9, 16, 58, 59, 71011)
+    assert ranking_times.max() == unix(2024, 1, 9, 16, 58, 59, 71011)
 
 
 def test_project_migration_2_to_3(tmpdir, asreview_v2_project):

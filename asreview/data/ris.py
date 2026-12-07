@@ -182,7 +182,7 @@ class RISReader(BaseReader):
     def clean_data(cls, df):
         # We drop the 'label' column if it's available. For RIS files ASReview stores
         # and loads the labels from the notes field.
-        df.drop("label", axis=1, inplace=True, errors="ignore")
+        df = df.drop("label", axis=1, errors="ignore")
 
         # We combine the values of 'authors' and 'first_authors' into one list of
         # authors. Internally we only use the authors when searching for a record, so

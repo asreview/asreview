@@ -57,6 +57,13 @@ def _project_data_converter_v1_v2(project_config, project_folder):
     del project_config["dataset_path"]
 
 
+def _to_unix_seconds(s):
+    """Convert datetime strings to Unix seconds with microsecond precision."""
+    # Pin the unit: pandas 3 infers it (microseconds for these strings), where
+    # pandas 2 always used nanoseconds.
+    return pandas.to_datetime(s).dt.as_unit("ns").astype("int64") // int(1e3) / int(1e6)
+
+
 def _project_state_converter_v1_v2(review_path):
     sqlstate = SQLiteState(Path(review_path, "results.db"))
     sqlstate.create_tables()
@@ -75,11 +82,7 @@ def _project_state_converter_v1_v2(review_path):
     )
     df_results["tags"] = "[]"
     df_results["user_id"] = None
-    df_results["time"] = (
-        pandas.to_datetime(df_results["labeling_time"]).astype("int64")
-        // int(1e3)
-        / int(1e6)
-    )
+    df_results["time"] = _to_unix_seconds(df_results["labeling_time"])
     df_results["querier"] = df_results["querier"].replace("prior", None)
     del df_results["labeling_time"]
     sqlstate._replace_results_from_df(df_results)
@@ -94,26 +97,13 @@ def _project_state_converter_v1_v2(review_path):
                 "feature_extraction": "feature_extractor",
             }
         )
-        df_last_ranking["time"] = (
-            pandas.to_datetime(df_last_ranking["time"]).astype("int64")
-            // int(1e3)
-            / int(1e6)
-        )
+        df_last_ranking["time"] = _to_unix_seconds(df_last_ranking["time"])
 
         sqlstate._replace_last_ranking_from_df(df_last_ranking)
 
     df_decision_changes = pandas.read_sql_query("SELECT * FROM decision_changes", conn)
-    df_decision_changes["time"] = (
-        pandas.to_datetime(df_decision_changes["time"]).astype("int64")
-        // int(1e3)
-        / int(1e6)
-    )
-    df_decision_changes.rename(
-        columns={
-            "new_label": "label",
-        },
-        inplace=True,
-    )
+    df_decision_changes["time"] = _to_unix_seconds(df_decision_changes["time"])
+    df_decision_changes = df_decision_changes.rename(columns={"new_label": "label"})
     # add column user_id
     df_decision_changes["user_id"] = None
 
