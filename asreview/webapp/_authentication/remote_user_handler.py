@@ -12,6 +12,7 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
+import hmac
 from typing import ClassVar
 
 from werkzeug.exceptions import HTTPException
@@ -44,8 +45,9 @@ class RemoteUserHandler:
         """Check the request"s environment headers and extract the configured headers,
         falling back to the use of default values."""
 
-        if self.remote_auth_secret and not (
-            self.remote_auth_secret == env_headers.get("REMOTE_AUTH_SECRET", False)
+        if self.remote_auth_secret and not hmac.compare_digest(
+            str(self.remote_auth_secret).encode("utf-8"),
+            str(env_headers.get("REMOTE_AUTH_SECRET", "")).encode("utf-8"),
         ):
             raise RemoteUserNotAllowed
 

@@ -47,12 +47,13 @@ const ConfirmAccount = () => {
     initialValues: initialValues,
     validationSchema: SignupSchema,
     onSubmit: (values) => {
+      let email = searchParams.get("email");
       let userId = searchParams.get("user_id");
       let token = values.otp;
       let password = values.password;
 
       if (formik.isValid) {
-        mutate({ userId, token, password });
+        mutate({ email, userId, token, password });
       }
     },
   });

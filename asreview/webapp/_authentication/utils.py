@@ -1,10 +1,29 @@
 import datetime as dt
+import logging
+import threading
 from pathlib import Path
 
 from flask import render_template_string
 from flask_login import login_user
 from flask_mail import Mail
 from flask_mail import Message
+
+logger = logging.getLogger(__name__)
+
+
+def _send_mail_in_background(app, msg):
+    """Send mail in a background thread, outside the request."""
+    # unwrap current_app, the thread runs outside the request context
+    app = getattr(app, "_get_current_object", lambda: app)()
+
+    def send():
+        with app.app_context():
+            try:
+                Mail(app).send(msg)
+            except Exception:
+                logger.exception("Failed to send email.")
+
+    threading.Thread(target=send, daemon=True).start()
 
 
 def has_email_configuration(app):
@@ -65,8 +84,6 @@ def send_forgot_password_email(user, cur_app):
         # get footer configuration
         footer_config = get_email_footer_config(cur_app)
 
-        # create a mailer
-        mailer = Mail(cur_app)
         # open templates as string and render
         root_path = Path(cur_app.root_path)
         with open(root_path / "templates" / "emails" / "forgot_password.html") as f:
@@ -87,7 +104,7 @@ def send_forgot_password_email(user, cur_app):
         msg = Message("ASReview: forgot password", recipients=[user.email])
         msg.body = txt_text
         msg.html = html_text
-        return mailer.send(msg)
+        _send_mail_in_background(cur_app, msg)
 
 
 def send_confirm_account_email(user, cur_app, email_type="create"):
@@ -99,8 +116,6 @@ def send_confirm_account_email(user, cur_app, email_type="create"):
         # get footer configuration
         footer_config = get_email_footer_config(cur_app)
 
-        # create a mailer
-        mailer = Mail(cur_app)
         # open templates as string and render
         root_path = Path(cur_app.root_path)
         with open(root_path / "templates" / "emails" / "confirm_account.html") as f:
@@ -123,4 +138,4 @@ def send_confirm_account_email(user, cur_app, email_type="create"):
         msg = Message("ASReview: please confirm your account", recipients=[user.email])
         msg.body = txt_text
         msg.html = html_text
-        return mailer.send(msg)
+        _send_mail_in_background(cur_app, msg)

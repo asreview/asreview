@@ -12,8 +12,11 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
+import functools
 import logging
+import secrets
 import shutil
+import threading
 
 from flask import Blueprint
 from flask import current_app
@@ -21,11 +24,12 @@ from flask import jsonify
 from flask import request
 from flask_login import current_user
 from flask_login import logout_user
-from sqlalchemy import and_
 from sqlalchemy import or_
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.exc import SQLAlchemyError
+from werkzeug.security import check_password_hash
+from werkzeug.security import generate_password_hash
 
 from asreview.webapp import DB
 from asreview.webapp._authentication.decorators import login_remote_user
@@ -58,6 +62,62 @@ def _select_user_by_email(email):
     return DB.session.execute(stmt).scalar_one_or_none()
 
 
+def _select_user_by_email_or_id(email, user_id):
+    """Find the user of a token flow by email (preferred) or by user id."""
+    if email:
+        return _select_user_by_email(email)
+    return User.query.filter(User.id == user_id).one_or_none()
+
+
+INVALID_CREDENTIALS_MESSAGE = "Incorrect email or password."
+
+
+@functools.cache
+def _dummy_password_hash():
+    return generate_password_hash(secrets.token_urlsafe(16))
+
+
+def _verify_credentials(user, password):
+    """Verify the password, taking the same time if there is no account."""
+    if user is None or not user.hashed_password:
+        check_password_hash(_dummy_password_hash(), password)
+        return False
+    return user.verify_password(password)
+
+
+# Limit the number of attempts per token. Attempts are counted per process.
+MAX_TOKEN_ATTEMPTS = 5
+_failed_token_attempts = {}
+_failed_token_attempts_lock = threading.Lock()
+
+
+def _register_failed_token_attempt(user):
+    if not user.token:
+        return
+
+    with _failed_token_attempts_lock:
+        token, attempts = _failed_token_attempts.get(user.id, (user.token, 0))
+        attempts = attempts + 1 if token == user.token else 1
+
+        if attempts < MAX_TOKEN_ATTEMPTS:
+            _failed_token_attempts[user.id] = (user.token, attempts)
+            return
+
+        _failed_token_attempts.pop(user.id, None)
+
+    user.token = None
+    user.token_created_at = None
+    try:
+        DB.session.commit()
+    except SQLAlchemyError:
+        DB.session.rollback()
+
+
+def _clear_failed_token_attempts(user):
+    with _failed_token_attempts_lock:
+        _failed_token_attempts.pop(user.id, None)
+
+
 # ------------------
 #      ROUTES
 # ------------------
@@ -65,38 +125,22 @@ def _select_user_by_email(email):
 
 @bp.route("/signin", methods=["POST"])
 def signin():
-    email = request.form.get("email").strip()
+    email = request.form.get("email", "").strip()
     password = request.form.get("password", "")
 
     # get the user
     user = _select_user_by_email(email)
 
-    if not user:
-        # user does not exsist
-        result = (404, {"message": f"User account {email} does not exist."})
+    # Same answer for unknown accounts, wrong passwords and accounts without
+    # password (OAuth).
+    if not _verify_credentials(user, password):
+        result = (401, {"message": INVALID_CREDENTIALS_MESSAGE})
     elif not user.confirmed:
-        # account is not confirmed
-        result = (404, {"message": f"User account {email} is not confirmed."})
+        result = (403, {"message": "User account is not confirmed."})
+    elif perform_login_user(user, current_app):
+        result = (200, _signed_in_payload(user))
     else:
-        # user exists and is confirmed: verify password
-        if user.verify_password(password):
-            if perform_login_user(user, current_app):
-                result = (200, _signed_in_payload(user))
-            else:
-                result = (
-                    401,
-                    {"message": "Unable to login user with verified password."},
-                )
-        else:
-            # password is wrong
-            if user.origin == "asreview":
-                # if this is an asreview user
-                result = (404, {"message": f"Incorrect password for user {email}."})
-            else:
-                # this must be an OAuth user trying to get in with
-                # a password
-                service = user.origin.capitalize()
-                result = (404, {"message": f"Please login with the {service} service."})
+        result = (401, {"message": "Unable to login user with verified password."})
 
     status, message = result
     response = jsonify(message)
@@ -105,7 +149,6 @@ def signin():
 
 @bp.route("/signup", methods=["POST"])
 def signup():
-    user_id = None
     # Can we create accounts?
     if current_app.config.get("ALLOW_ACCOUNT_CREATION", False):
         email = request.form.get("email", "").strip()
@@ -130,69 +173,64 @@ def signup():
             # Feature disabled: default to True (no terms to accept)
             terms_accepted = True
 
-        # check if email already exists
-        user = _select_user_by_email(email)
+        # are we going to verify the email?
+        email_verification = bool(current_app.config.get("EMAIL_VERIFICATION", False))
+        verification_message = (
+            f"An email has been sent to {email} to verify "
+            "your account. Please follow instructions."
+        )
 
-        # return error if user doesn't exist
-        if isinstance(user, User):
-            result = (403, f'User with email "{email}" already exists.')
+        try:
+            # Validate the input before checking if the account exists. Note
+            # that this route only creates 'asreview' accounts.
+            user = User(
+                identifier=email,
+                origin="asreview",
+                email=email,
+                name=name,
+                affiliation=affiliation,
+                password=password,
+                confirmed=not email_verification,
+                terms_accepted=terms_accepted,
+            )
+        except ValueError as e:
+            user = None
+            result = (400, f"Unable to create your account! Reason: {e!s}")
+
+        if user is None:
+            pass
+        elif _select_user_by_email(email) is not None:
+            if email_verification:
+                # same answer as for a new account
+                result = (201, {"message": verification_message})
+            else:
+                # the account would be signed in right away, so there is
+                # no way to hide that it already exists
+                result = (403, f'User with email "{email}" already exists.')
         else:
             try:
-                identifier = email
-                origin = "asreview"
-                # are we going to verify the email?
-                email_verification = bool(
-                    current_app.config.get("EMAIL_VERIFICATION", False)
-                )
-                # set confirmed to False if we 'do' verification. Note
-                # that this route only creates 'asreview' accounts
-                confirmed = not email_verification
-                # create the User account
-                user = User(
-                    identifier=identifier,
-                    origin=origin,
-                    email=email,
-                    name=name,
-                    affiliation=affiliation,
-                    password=password,
-                    confirmed=confirmed,
-                    terms_accepted=terms_accepted,
-                )
                 # if this is an un-confirmed account, set token
-                if not confirmed:
-                    # set token data
+                if email_verification:
                     user = user.set_token()
                 # store user
                 DB.session.add(user)
                 DB.session.commit()
-                # set user id
-                user_id = user.id
                 # at this stage, if all went well, the User account is
                 # stored in the database, send the verification email
                 # if applicable
                 if email_verification:
-                    # send email
                     send_confirm_account_email(user, current_app, "create")
-                    message = (
-                        f"An email has been sent to {user.email} to verify "
-                        "your account. Please follow instructions."
-                    )
-                    # result
-                    result = (201, {"message": message, "user_id": user_id})
+                    result = (201, {"message": verification_message})
                 else:
                     # immediately log user in
                     if perform_login_user(user, current_app):
                         result = (201, _signed_in_payload(user))
                     else:
                         result = (401, "Account confirmed, but unable to sign in.")
-            except ValueError as e:
-                result = (400, f"Unable to create your account! Reason: {e!s}")
-            except IntegrityError as e:
+            except SQLAlchemyError:
                 DB.session.rollback()
-                result = (403, f"Unable to create your account! Reason: {e!s}")
-            except SQLAlchemyError as e:
-                DB.session.rollback()
-                result = (403, f"Unable to create your account! Reason: {e!s}")
+                logger.exception("Failed to create account.")
+                result = (403, "Unable to create your account.")
     else:
         result = (404, "The app is not configured to create accounts")
 
@@ -211,15 +249,15 @@ def confirm_account():
     if not current_app.config.get("EMAIL_VERIFICATION", False):
         return "Email verification is not enabled", 400
 
-    # find user by token and user id
-    user_id = request.form.get("user_id", 0)
+    # find user by email or user id, then check the token
     token = request.form.get("token", "")
+    user = _select_user_by_email_or_id(
+        request.form.get("email", "").strip(), request.form.get("user_id", 0)
+    )
 
-    user = User.query.filter(
-        and_(User.id == user_id, User.token == token)
-    ).one_or_none()
-
-    if not user:
+    if not user or not user.token_matches(token):
+        if user:
+            _register_failed_token_attempt(user)
         result = (404, "No user account / correct token found.")
     elif not user.token_valid(token):
         message = (
@@ -228,6 +266,7 @@ def confirm_account():
         )
         result = (403, message)
     else:
+        _clear_failed_token_attempts(user)
         user = user.confirm_user()
         try:
             # commit changes
@@ -273,40 +312,31 @@ def get_profile():
 
 @bp.route("/forgot_password", methods=["POST"])
 def forgot_password():
-    user_id = None
-    if has_email_configuration(current_app):
-        # get email address from request
-        email_address = request.form.get("email", "").strip()
+    if not has_email_configuration(current_app):
+        message = "Forgot-password feature is not used in this app."
+        return jsonify({"message": message}), 404
 
-        # check if email already exists
-        user = _select_user_by_email(email_address)
+    # get email address from request
+    email_address = request.form.get("email", "").strip()
 
-        if not user:
-            result = (404, f'User with email "{email_address}" not found.')
-        elif user.origin != "asreview":
-            result = (404, f"Your account has been created with {user.origin}.")
-        else:
-            # set a token
+    # Same answer for every email address. Only accounts with a password
+    # (no OAuth or remote users) get a code.
+    user = _select_user_by_email(email_address)
+    if user is not None and user.origin == "asreview":
+        try:
             user = user.set_token()
-            try:
-                # store data
-                DB.session.commit()
-                # send email
-                send_forgot_password_email(user, current_app)
-                # result
-                result = (200, f"An email has been sent to {email_address}")
-                # user_id is safe to set
-                user_id = user.id
+            DB.session.commit()
+            send_forgot_password_email(user, current_app)
+        except SQLAlchemyError:
+            DB.session.rollback()
+            logger.exception("Failed to store password reset token.")
+            return jsonify({"message": "Unable to reset your password."}), 500
 
-            except SQLAlchemyError as e:
-                DB.session.rollback()
-                result = (403, f"Unable to to confirm user! Reason: {e!s}")
-    else:
-        result = (404, "Forgot-password feature is not used in this app.")
-
-    status, message = result
-    response = jsonify({"message": message, "user_id": user_id})
-    return response, status
+    message = (
+        f"If an account exists for {email_address}, an email has been sent "
+        "with a code to reset your password."
+    )
+    return jsonify({"message": message}), 200
 
 
 @bp.route("/reset_password", methods=["POST"])
@@ -315,20 +345,21 @@ def reset_password():
     if has_email_configuration(current_app):
         new_password = request.form.get("password", "").strip()
         token = request.form.get("token", "").strip()
-        user_id = request.form.get("user_id", "0").strip()
-        user = User.query.filter(User.id == user_id).one_or_none()
+        user = _select_user_by_email_or_id(
+            request.form.get("email", "").strip(),
+            request.form.get("user_id", "0").strip(),
+        )
 
-        if not user:
-            result = (
-                404,
-                "User not found, try restarting the forgot-password procedure.",
-            )
-        elif not user.token_valid(token):
+        # same answer for unknown accounts and wrong tokens
+        if not user or not user.token_valid(token):
+            if user and not user.token_matches(token):
+                _register_failed_token_attempt(user)
             result = (
                 404,
                 "Token is invalid or too old, restart the forgot-password procedure.",
             )
         else:
+            _clear_failed_token_attempts(user)
             try:
                 user = user.reset_password(new_password)
                 DB.session.commit()
@@ -340,9 +371,10 @@ def reset_password():
             except ValueError as e:
                 DB.session.rollback()
                 result = (500, f"Unable to reset your password! Reason: {e!s}")
-            except SQLAlchemyError as e:
+            except SQLAlchemyError:
                 DB.session.rollback()
-                result = (500, f"Unable to reset your password! Reason: {e!s}")
+                logger.exception("Failed to reset password.")
+                result = (500, "Unable to reset your password!")
     else:
         result = (404, "Reset-password feature is not used in this app.")
 
@@ -393,12 +425,14 @@ def update_profile():
         except ValueError as e:
             DB.session.rollback()
             result = (400, f"Unable to update your profile! Reason: {e!s}")
-        except IntegrityError as e:
+        except IntegrityError:
+            # the email address is in use by another account
             DB.session.rollback()
-            result = (500, f"Unable to update your profile! Reason: {e!s}")
-        except SQLAlchemyError as e:
+            result = (400, "Unable to update your profile! This email can't be used.")
+        except SQLAlchemyError:
             DB.session.rollback()
-            result = (500, f"Unable to update your profile! Reason: {e!s}")
+            logger.exception("Failed to update profile.")
+            result = (500, "Unable to update your profile!")
 
     else:
         result = (404, "No user found")
@@ -569,10 +603,7 @@ def delete_account():
 
         return jsonify({"message": "Account deleted successfully"}), 200
 
-    except SQLAlchemyError as e:
+    except Exception:
         DB.session.rollback()
-        return jsonify({"message": f"Database error: {e!s}"}), 500
-    except Exception as e:
-        DB.session.rollback()
-        logger.error(f"Error deleting account: {e}")
-        return jsonify({"message": f"Error deleting account: {e!s}"}), 500
+        logger.exception("Error deleting account.")
+        return jsonify({"message": "Error deleting account."}), 500

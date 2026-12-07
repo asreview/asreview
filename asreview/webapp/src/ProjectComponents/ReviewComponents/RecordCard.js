@@ -68,18 +68,20 @@ const RecordCardContent = ({ record, fontSize, collapseAbstract }) => {
             </Tooltip>
           )}
 
-          {!(record.url === undefined || record.url === null) && (
-            <Tooltip title="Open URL">
-              <StyledIconButton
-                className="record-card-icon"
-                href={record.url}
-                target="_blank"
-                rel="noreferrer"
-              >
-                <LinkIcon />
-              </StyledIconButton>
-            </Tooltip>
-          )}
+          {/* Only link http(s) URLs */}
+          {typeof record.url === "string" &&
+            /^https?:\/\//i.test(record.url) && (
+              <Tooltip title="Open URL">
+                <StyledIconButton
+                  className="record-card-icon"
+                  href={record.url}
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  <LinkIcon />
+                </StyledIconButton>
+              </Tooltip>
+            )}
         </Stack>
         <Box>
           {(record.abstract === "" || record.abstract === null) && (

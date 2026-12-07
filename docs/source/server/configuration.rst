@@ -26,33 +26,45 @@ secure way (HTTPS).
 
 .. code-block::  toml
 
-    DISABLE_LOGIN = false LOGIN_DURATION = 31 SECRET_KEY = "<secret key>"
-    SECURITY_PASSWORD_SALT = "<salt>" SESSION_COOKIE_SECURE = true
-    REMEMBER_COOKIE_SECURE = true SESSION_COOKIE_SAMESITE = "Lax"
-    SQLALCHEMY_TRACK_MODIFICATIONS = true ALLOW_ACCOUNT_CREATION = true
+    AUTHENTICATION = true
+    LOGIN_DURATION = 31
+    SECRET_KEY = "<secret key>"
+    SECURITY_PASSWORD_SALT = "<salt>"
+    SESSION_COOKIE_SECURE = true
+    REMEMBER_COOKIE_SECURE = true
+    SESSION_COOKIE_SAMESITE = "Lax"
+    SQLALCHEMY_TRACK_MODIFICATIONS = true
+    ALLOW_ACCOUNT_CREATION = true
     EMAIL_VERIFICATION = false
 
-    MAIL_SERVER = "<smtp-server>" MAIL_PORT = 465 MAIL_USERNAME =
-    "<smtp-server-username>" MAIL_PASSWORD = "<smtp-server-password>"
-    MAIL_USE_TLS = false MAIL_USE_SSL = true MAIL_DEFAULT_SENDER = "<preferred
-    reply email address>"
+    MAIL_SERVER = "<smtp-server>"
+    MAIL_PORT = 465
+    MAIL_USERNAME = "<smtp-server-username>"
+    MAIL_PASSWORD = "<smtp-server-password>"
+    MAIL_USE_TLS = false
+    MAIL_USE_SSL = true
+    MAIL_DEFAULT_SENDER = "<preferred reply email address>"
 
     [OAUTH]
-            [OAUTH.GitHub] AUTHORIZATION_URL =
-            "https://github.com/login/oauth/authorize" TOKEN_URL =
-            "https://github.com/login/oauth/access_token" CLIENT_ID = "<GitHub
-            client ID>" CLIENT_SECRET = "<GitHub client secret>" SCOPE = ""
+        [OAUTH.GitHub]
+        AUTHORIZATION_URL = "https://github.com/login/oauth/authorize"
+        TOKEN_URL = "https://github.com/login/oauth/access_token"
+        CLIENT_ID = "<GitHub client ID>"
+        CLIENT_SECRET = "<GitHub client secret>"
+        SCOPE = ""
 
-            [OAUTH.Orcid] AUTHORIZATION_URL =
-            "https://sandbox.orcid.org/oauth/authorize" TOKEN_URL =
-            "https://sandbox.orcid.org/oauth/token" CLIENT_ID = "<Orcid client
-            ID>" CLIENT_SECRET = "<Orcid client secret>"
+        [OAUTH.Orcid]
+        AUTHORIZATION_URL = "https://sandbox.orcid.org/oauth/authorize"
+        TOKEN_URL = "https://sandbox.orcid.org/oauth/token"
+        CLIENT_ID = "<Orcid client ID>"
+        CLIENT_SECRET = "<Orcid client secret>"
 
-            [OAUTH.Google] AUTHORIZATION_URL =
-            "https://accounts.google.com/o/oauth2/auth" TOKEN_URL =
-            "https://oauth2.googleapis.com/token" CLIENT_ID = "<Google client
-            ID>" CLIENT_SECRET = "<Google client secret>" SCOPE = "profile
-            email"
+        [OAUTH.Google]
+        AUTHORIZATION_URL = "https://accounts.google.com/o/oauth2/auth"
+        TOKEN_URL = "https://oauth2.googleapis.com/token"
+        CLIENT_ID = "<Google client ID>"
+        CLIENT_SECRET = "<Google client secret>"
+        SCOPE = "profile email"
 
 Not that the SCOPE parameter is missing for Orcid: to retrieve user data from
 Orcid, multiple calls have to be made with different scopes. Therefor the scopes
@@ -68,7 +80,7 @@ CLI with the ``--config-path`` parameter:
 A number of the keys in the TOML file are standard Flask parameters. The keys
 that are specific for authenticating ASReview are summarized below:
 
-- DISABLE_LOGIN: if set to ``false`` the application will start with
+- AUTHENTICATION: if set to ``true`` the application will start with
   authentication. If the SQLite database does not exist, one will be created
   during startup.
 - LOGIN_DURATION: number of days that a user should remain logged in. Default:
@@ -78,9 +90,9 @@ that are specific for authenticating ASReview are summarized below:
 - SECURITY_PASSWORD_SALT: another string used to hash passwords, also mandatory
   if authentication is required.
 - SESSION_COOKIE_SAMESITE: Restrict how cookies are sent with requests from
-  external sites. In the example the value is set to "Lax" which is the
-  recommended option. If backend and frontend are served on different domains
-  set to the string "None".
+  external sites. Defaults to "Lax" (also for ``REMEMBER_COOKIE_SAMESITE``),
+  which is the recommended option. If backend and frontend are served on
+  different domains set both to the string "None".
 - ALLOW_ACCOUNT_CREATION: enables account creation by users, either by front- or
   backend.
 - EMAIL_VERIFICATION: used in conjunction with ALLOW_ACCOUNT_CREATION. If set to
@@ -109,6 +121,26 @@ is used to configure the database connection. The default value is
 use the SQLite database in the ASReview projects folder. If you would like to
 use a different database, you can add the ``SQLALCHEMY_DATABASE_URI`` key to the
 TOML file.
+
+Security recommendations
+------------------------
+
+When running ASReview LAB on a server, we recommend the following:
+
+- Serve the application over HTTPS behind a reverse proxy (for example, nginx)
+  and set ``SESSION_COOKIE_SECURE`` and ``REMEMBER_COOKIE_SECURE`` to ``true``.
+- Use a long, random ``SECRET_KEY``, for example generated with ``python -c
+  "import secrets; print(secrets.token_hex(32))"``. The key signs sessions and
+  project invitation links.
+- Rate-limit the ``/auth/`` endpoints at the reverse proxy to slow down
+  password guessing.
+- Enable ``EMAIL_VERIFICATION`` if users can create their own accounts.
+- Limit the size of uploads with ``MAX_CONTENT_LENGTH`` (in bytes) or at the
+  reverse proxy.
+- Restrict the outgoing network traffic of the server to what it needs, such
+  as downloading datasets.
+- Keep the task manager (``localhost:5101`` by default) unreachable from other
+  machines.
 
 
 Full configuration
@@ -180,7 +212,10 @@ Cookie configuration
 .. option:: ASREVIEW_LAB_REMEMBER_COOKIE_*
 
    Login-related cookie settings. Refer to Flask-Login documentation for
-   details.
+   details. ``ASREVIEW_LAB_REMEMBER_COOKIE_SAMESITE`` and
+   ``ASREVIEW_LAB_SESSION_COOKIE_SAMESITE`` default to "Lax". Set
+   ``ASREVIEW_LAB_REMEMBER_COOKIE_SECURE`` and
+   ``ASREVIEW_LAB_SESSION_COOKIE_SECURE`` to true when serving over HTTPS.
 
 Mail configuration
 ~~~~~~~~~~~~~~~~~~~
@@ -201,7 +236,11 @@ CORS configuration
    CORS configuration. Refer to Flask-CORS documentation for details, except
    `ASREVIEW_LAB_CORS_SUPPORTS_CREDENTIALS`, which is always true.
    `ASREVIEW_LAB_CORS_ORIGINS` is used to link backend to frontend on different
-   host and port.
+   host and port. CORS is disabled unless `ASREVIEW_LAB_CORS_ORIGINS` is set
+   (in debug mode, it defaults to the development frontend on port 3000).
+   State-changing requests (POST, PUT, DELETE) sent by browsers from other
+   sites are rejected, unless the origin is listed in
+   `ASREVIEW_LAB_CORS_ORIGINS`.
 
 .. option:: ASREVIEW_LAB_POST_LOGOUT_URL
 

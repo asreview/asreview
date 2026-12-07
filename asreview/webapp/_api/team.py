@@ -1,6 +1,7 @@
 import base64
 import hashlib
 import hmac
+import logging
 
 from flask import Blueprint
 from flask import current_app
@@ -15,6 +16,8 @@ from asreview.webapp._authentication.decorators import login_required
 from asreview.webapp._authentication.models import Project
 from asreview.webapp._authentication.models import User
 from asreview.webapp.utils import get_project_path
+
+logger = logging.getLogger(__name__)
 
 bp = Blueprint("team", __name__, url_prefix="/api")
 
@@ -94,8 +97,9 @@ def validate_invitation_token(encoded_token):
 
     except (ValueError, base64.binascii.Error):
         return None, (jsonify({"message": "Token is not valid."}), 400)
-    except Exception as e:
-        return None, (jsonify({"message": f"Error: {e!s}"}), 500)
+    except Exception:
+        logger.exception("Error validating invitation token.")
+        return None, (jsonify({"message": "Token is not valid."}), 500)
 
 
 def get_user_project_properties(user, project, current_user):
@@ -180,6 +184,13 @@ def end_collaboration(project_id, user_id):
         if not user:
             return jsonify({"message": "User not found."}), 404
 
+        # Collaborators can only remove themselves
+        if (
+            not (project.owner == current_user or current_user.is_admin)
+            and user != current_user
+        ):
+            return jsonify(REQUESTER_FRAUD), 404
+
         # Prevent removing project owner
         if user.id == project.owner_id:
             return jsonify({"message": "Cannot remove project owner."}), 400
@@ -202,11 +213,10 @@ def end_collaboration(project_id, user_id):
             else:
                 response = (jsonify({"message": "User is not a collaborator."}), 400)
 
-        except SQLAlchemyError as e:
-            response = (
-                jsonify({"message": f"Error removing collaborator: {e!s}"}),
-                500,
-            )
+        except SQLAlchemyError:
+            DB.session.rollback()
+            logger.exception("Error removing collaborator.")
+            response = (jsonify({"message": "Error removing collaborator."}), 500)
     return response
 
 
@@ -302,6 +312,7 @@ def join_project():
             200,
         )
 
-    except SQLAlchemyError as e:
+    except SQLAlchemyError:
         DB.session.rollback()
-        return jsonify({"message": f"Error joining project: {e!s}"}), 500
+        logger.exception("Error joining project.")
+        return jsonify({"message": "Error joining project."}), 500

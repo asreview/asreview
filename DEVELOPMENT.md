@@ -106,15 +106,16 @@ the original request of the front end, your request is going to fail.
 
 **Node server running on port other than 3000**
 
-Set `ALLOWED_ORIGINS` to the url and port of the Node server. E.g., the server
+Set `CORS_ORIGINS` to the url and port of the Node server. E.g., the server
 runs on http://localhost:3010:
 
 ```sh
-FLASK_ALLOWED_ORIGINS=http://localhost:3010 flask run --debug
+ASREVIEW_LAB_CORS_ORIGINS=http://localhost:3010 flask run --debug
 ```
 
-You can also add `ALLOWED_ORIGINS` to your config file or set the environment
-variable `FLASK_ALLOWED_ORIGINS`.
+You can also add `CORS_ORIGINS` to your config file. Without `CORS_ORIGINS`,
+the debug server allows `http://localhost:3000` and `http://127.0.0.1:3000`
+only, and the production server doesn't allow cross-origin requests.
 
 **Flask app running on port other than 5000**
 
