@@ -21,8 +21,11 @@ jobs:
           git checkout $latestTag
           pip install .
       - name: Run test on asreview-datatools
+        # Forward snowballing needs an OpenAlex API key for cursor paging.
         run: |
-          pytest asreview-datatools/tests/
+          pytest asreview-datatools/tests/ \
+            --deselect asreview-datatools/tests/test_snowball.py::test_forward_snowballing \
+            --deselect asreview-datatools/tests/test_snowball.py::test_openalex_id_forward
   test-asreview-insights:
     name: test-asreview-insights
     runs-on: ubuntu-latest
