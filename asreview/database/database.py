@@ -42,6 +42,23 @@ RESULTS_TABLE_COLUMNS_PANDAS_DTYPES = {
     "user_id": "Int64",
 }
 
+
+def _read_results_sql(sql, con, dtype, params=None, parse_tags=True):
+    """Read rows of the results table, keeping missing text values as None.
+
+    pandas 3 reads a text column with both values and NULLs as NaN for the
+    NULLs, even with an object dtype. NaN is not valid JSON, so the API would
+    send responses the browser cannot parse.
+    """
+    df = pd.read_sql_query(sql, con, params=params, dtype=dtype)
+    if parse_tags and "tags" in df.columns:
+        df["tags"] = df["tags"].map(json.loads, na_action="ignore")
+    for col, col_dtype in dtype.items():
+        if col_dtype == "object" and col in df.columns:
+            df[col] = df[col].astype(object).where(df[col].notna(), None)
+    return df
+
+
 RANKING_TABLE_COLUMNS_PANDAS_DTYPES = {
     "record_id": "Int64",
     "ranking": "Int64",
@@ -657,13 +674,11 @@ class Database:
             record_id and columns.
         """
 
-        result = pd.read_sql_query(
+        return _read_results_sql(
             f"SELECT * FROM results WHERE record_id={record_id}",
             self._conn,
             dtype=RESULTS_TABLE_COLUMNS_PANDAS_DTYPES,
         )
-        result["tags"] = result["tags"].map(json.loads, na_action="ignore")
-        return result
 
     def get_results_table(self, columns=None, priors=True, pending=False, groups=False):
         """Get a subset from the results table.
@@ -718,15 +733,11 @@ class Database:
             }
 
         query_string = "*" if columns is None else ",".join(columns)
-        df_results = pd.read_sql_query(
+        return _read_results_sql(
             f"SELECT {query_string} FROM results {sql_where_str} ORDER BY rowid",
             self._conn,
             dtype=col_dtype,
         )
-
-        if columns is None or "tags" in columns:
-            df_results["tags"] = df_results["tags"].map(json.loads, na_action="ignore")
-        return df_results
 
     def get_priors(self):
         """Get the record ids of the priors.
@@ -738,7 +749,7 @@ class Database:
             records are in the same group, only the base record of the group is
             returned.
         """
-        df_results = pd.read_sql_query(
+        return _read_results_sql(
             f"""
             SELECT * FROM results
             WHERE results.querier is NULL
@@ -751,8 +762,6 @@ class Database:
             self._conn,
             dtype=RESULTS_TABLE_COLUMNS_PANDAS_DTYPES,
         )
-        df_results["tags"] = df_results["tags"].map(json.loads, na_action="ignore")
-        return df_results
 
     def get_pool(self):
         """Get the unlabeled, not-pending records in ranking order.
@@ -838,11 +847,12 @@ class Database:
             params = (user_id,)
         query += " ORDER BY rowid"
 
-        return pd.read_sql_query(
+        return _read_results_sql(
             query,
             self._conn,
             params=params,
             dtype=RESULTS_TABLE_COLUMNS_PANDAS_DTYPES,
+            parse_tags=False,
         )
 
     def get_decision_changes(self):
