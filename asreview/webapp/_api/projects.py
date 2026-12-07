@@ -1186,15 +1186,14 @@ def api_export_dataset(project):
     )
 
     # remove model results, can be implemented later with advanced export
-    df_results.drop(
+    df_results = df_results.drop(
         columns=[
             "classifier",
             "querier",
             "balancer",
             "feature_extractor",
             "training_set",
-        ],
-        inplace=True,
+        ]
     )
 
     # add user information

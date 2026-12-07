@@ -6,11 +6,12 @@ import pandas as pd
 from rispy import LIST_TYPE_TAGS
 from rispy import TAG_KEY_MAPPING
 
-# When using a method like `pd.Series.replace` Pandas tries to infer the new data type
-# of the series after the replacement. In the future Pandas only does this if you
-# explicitly call pd.Series.infer_objects. By setting this option, we silence the
-# future deprecation warnings.
-pd.set_option("future.no_silent_downcasting", True)
+# When using a method like `pd.Series.replace` Pandas 2 tries to infer the new data
+# type of the series after the replacement. Pandas 3 only does this if you explicitly
+# call pd.Series.infer_objects. On Pandas 2 we opt in to that behavior, which also
+# silences the deprecation warnings. Pandas 3 deprecates the option itself.
+if int(pd.__version__.split(".")[0]) < 3:
+    pd.set_option("future.no_silent_downcasting", True)
 
 # Character used to join items in a list when converting lists to string.
 LIST_JOIN_CHAR = ";"
