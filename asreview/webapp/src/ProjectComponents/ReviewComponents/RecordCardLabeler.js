@@ -71,11 +71,23 @@ const NoteDialog = ({ project_id, record_id, open, onClose, note = null }) => {
 
   const [noteState, setNoteState] = React.useState(note);
 
+  // The labeler is not remounted when the note changes, so follow the saved
+  // note here (for example when a refetch replaces a stale cached note).
+  React.useEffect(() => {
+    setNoteState(note);
+  }, [note]);
+
   const { isError, isLoading, mutate } = useMutation(ProjectAPI.mutateNote, {
     onSuccess: () => {
       queryClient.invalidateQueries(["fetchLabeledRecord", { project_id }]);
-      queryClient.setQueryData(["fetchRecord", { project_id }], (data) => {
-        return {
+
+      // Only update the review screen's record if this note belongs to it.
+      const recordQueryKey = ["fetchRecord", { project_id }];
+      if (
+        queryClient.getQueryData(recordQueryKey)?.result?.record_id ===
+        record_id
+      ) {
+        queryClient.setQueryData(recordQueryKey, (data) => ({
           ...data,
           result: {
             ...data.result,
@@ -84,8 +96,8 @@ const NoteDialog = ({ project_id, record_id, open, onClose, note = null }) => {
               note: noteState,
             },
           },
-        };
-      });
+        }));
+      }
       onClose();
     },
   });
