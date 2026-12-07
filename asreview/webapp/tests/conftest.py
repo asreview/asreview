@@ -18,8 +18,8 @@ from pathlib import Path
 import pytest
 from sqlalchemy.orm import close_all_sessions
 
-from asreview import Project
 import asreview.webapp.tests.utils.api_utils as au
+from asreview import Project
 from asreview.webapp import DB
 from asreview.webapp.app import create_app
 from asreview.webapp.tests.utils import crud
