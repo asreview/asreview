@@ -70,10 +70,14 @@ def _is_url(url):
         return False
 
 
-def _read_config_file(file_name):
+def _read_config_file(file_name, load=None):
     """Read the configuration file and return the content as a dictionary."""
     path = Path(file_name)
-    with open(file_name, "r") as f:
+    # tomllib.load requires binary mode; json.load reads text.
+    mode = "rb" if path.suffix == ".toml" or load is tomllib.load else "r"
+    with open(file_name, mode) as f:
+        if load is not None:
+            return load(f)
         if path.suffix == ".json":
             return json.load(f)
         elif path.suffix == ".toml":

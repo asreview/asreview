@@ -7,6 +7,12 @@ import asreview as asr
 from asreview.extensions import extensions
 from asreview.models.balancers import Balanced
 from asreview.models.queriers import Max
+from asreview.utils import _read_config_file
+
+try:
+    import tomllib
+except ImportError:
+    import tomli as tomllib
 
 classifier_parameters = {
     "nb": {"alpha": 3.822},
@@ -181,3 +187,33 @@ def test_alc_to_and_from_file(tmpdir, classifier, feature_extractor):
         == alc1_from_file.querier.get_params()
         == alc2_from_meta.querier.get_params()
     ), "Querier parameters do not match"
+
+
+def test_alc_from_toml_file(tmpdir):
+    fp = Path(tmpdir, "cycle.toml")
+    fp.write_text('querier = "max"\nclassifier = "nb"\n')
+
+    cycle = asr.ActiveLearningCycle.from_file(fp)
+
+    assert cycle.querier.name == "max"
+    assert cycle.classifier.name == "nb"
+
+
+def test_alc_from_toml_file_with_loader(tmpdir):
+    fp = Path(tmpdir, "cycle.toml")
+    fp.write_text('querier = "max"\nclassifier = "nb"\n')
+
+    cycle = asr.ActiveLearningCycle.from_file(fp, load=tomllib.load)
+
+    assert cycle.querier.name == "max"
+    assert cycle.classifier.name == "nb"
+
+
+def test_read_config_file_toml(tmpdir):
+    fp = Path(tmpdir, "cycle.toml")
+    fp.write_text('querier = "max"\nclassifier = "nb"\n')
+
+    config = _read_config_file(fp)
+
+    assert config["querier"] == "max"
+    assert config["classifier"] == "nb"
