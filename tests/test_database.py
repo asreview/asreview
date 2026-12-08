@@ -1,3 +1,4 @@
+import json
 import sqlite3
 from pathlib import Path
 
@@ -12,12 +13,11 @@ from asreview.database.database import REQUIRED_TABLES
 
 
 def assert_state(db, state, columns):
+    # The database returns missing text values as None. pandas 3 would build
+    # the expected frame with NaN in text columns, so keep it as object.
     pd.testing.assert_frame_equal(
         db.get_results_table(columns=columns, pending=True, groups=True),
-        pd.DataFrame(
-            state,
-            columns=columns,
-        ),
+        pd.DataFrame(state, columns=columns, dtype=object),
         check_dtype=False,
     )
 
@@ -552,6 +552,27 @@ def test_get_pending(db_with_data):
     assert db_with_data.get_pending(user_id=1)["record_id"].to_list() == [6]
     assert db_with_data.get_pending(user_id=2)["record_id"].to_list() == [8]
     assert db_with_data.get_pending(user_id=3)["record_id"].to_list() == []
+
+
+def test_results_missing_text_values_are_none(db_with_data):
+    # Priors have no classifier while labeled records do. pandas 3 reads such
+    # a mixed text column with NaN for the missing values, which is not valid
+    # JSON and breaks the API responses.
+    db_with_data.update_note(5, "a note")
+    db_with_data.update_result(5, label=0, tags=[{"id": "t", "values": []}])
+    frames = [
+        db_with_data.get_results_table(),
+        db_with_data.get_results_table(columns=["record_id", "classifier", "note"]),
+        db_with_data.get_priors(),
+        db_with_data.get_pending(),
+        db_with_data.get_results_record(0),
+    ]
+    for df in frames:
+        json.dumps(df.to_dict("records"), allow_nan=False)
+
+    priors = db_with_data.get_priors()
+    assert priors["classifier"].to_list() == [None, None]
+    assert priors["tags"].to_list() == [None, None]
 
 
 def test_exist_new_labeled_records(db):

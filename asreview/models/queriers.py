@@ -251,9 +251,10 @@ class HybridMaxRandom(QueryMixin, BaseEstimator):
         self.random_state = random_state
 
     def query(self, p):
+        rng = check_random_state(self.random_state)
         return _mix_indices(
             Max().query(p),
-            _random_array(len(p), self.random_state),
+            _random_array(len(p), rng),
             self.probability,
-            self.random_state,
+            rng,
         )

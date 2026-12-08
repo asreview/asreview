@@ -121,6 +121,32 @@ AI_MODEL_CONFIGURATIONS = [
         ),
     },
     {
+        # ELAS h5 combines TF-IDF and mxbai embeddings as features for one SVM
+        # (the tfidf-mxbai feature extractor from asreview-dory). The model
+        # parameters have been optimized on the SYNERGY+ dataset. After
+        # optimization, hyperparameters were rounded to the nearest values.
+        # Optimization setup: https://github.com/asreview/asreview-optuna/releases/tag/ASReview3-synergy_plus-optimization
+        "name": "elas_h5",
+        "label": "ELAS h5",
+        "type": "heavy",
+        "extensions": ["asreview-dory"],
+        "value": ActiveLearningCycleData(
+            querier="max",
+            classifier="svm",
+            classifier_param={"loss": "squared_hinge", "C": 0.0129, "max_iter": 5000},
+            balancer="balanced",
+            balancer_param={"ratio": 4.578},
+            feature_extractor="tfidf-mxbai",
+            feature_extractor_param={
+                "embedding_weight": 0.747,
+                "ngram_range": (1, 2),
+                "min_df": 1,
+                "max_df": 0.962,
+                "sublinear_tf": True,
+            },
+        ),
+    },
+    {
         # ELAS h4 is the heavy model for this version ASReview LAB. The model
         # parameters have been optimized on the SYNERGY+ dataset. After optimization,
         # hyperparameters were rounded to the nearest values.
