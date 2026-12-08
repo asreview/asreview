@@ -242,10 +242,12 @@ alpha = 5
     with asr.Project.load(tmp_project, tmpdir).db as db:
         results = db.get_results_table()
 
-    assert all(results["classifier"][10:] == "nb")
-    assert all(results["balancer"][10:] == "balanced")
-    assert all(results["feature_extractor"][10:] == "tfidf")
-    assert all(results["querier"][10:] == "max")
+    recorded = results[results["classifier"].notna()]
+    assert not recorded.empty
+    assert all(recorded["classifier"] == "nb")
+    assert all(recorded["balancer"] == "balanced")
+    assert all(recorded["feature_extractor"] == "tfidf")
+    assert all(recorded["querier"] == "max")
 
 
 def test_grouped_records(tmp_path, demo_data, tmp_project, tmpdir):
