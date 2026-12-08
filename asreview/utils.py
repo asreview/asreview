@@ -70,11 +70,47 @@ def _is_url(url):
         return False
 
 
+def _is_binary_config_loader(load):
+    """Return whether ``load`` is ``tomllib.load`` or ``tomli.load``.
+
+    Both readers require a binary file. ``tomli`` is optional (the Python
+    3.10 stand-in for ``tomllib``) and may be absent.
+    """
+    if load is None:
+        return False
+    if load is tomllib.load:
+        return True
+    try:
+        import tomli
+    except ImportError:
+        return False
+    return load is tomli.load
+
+
 def _read_config_file(file_name, load=None):
-    """Read the configuration file and return the content as a dictionary."""
+    """Read a JSON or TOML configuration file.
+
+    Parameters
+    ----------
+    file_name: str, Path
+        Path to the configuration file.
+    load: callable, optional
+        Reader called with the open file handle. When omitted, ``.json``
+        files are read with ``json.load`` and ``.toml`` files with
+        ``tomllib.load``. The file is opened in binary mode for that
+        default TOML reader and when ``load`` is ``tomllib.load`` or
+        ``tomli.load``. Any other loader receives a text-mode handle.
+
+    Returns
+    -------
+    dict
+        Parsed configuration.
+    """
     path = Path(file_name)
-    # tomllib.load requires binary mode; json.load reads text.
-    mode = "rb" if path.suffix == ".toml" or load is tomllib.load else "r"
+    if _is_binary_config_loader(load) or (load is None and path.suffix == ".toml"):
+        mode = "rb"
+    else:
+        mode = "r"
     with open(file_name, mode) as f:
         if load is not None:
             return load(f)

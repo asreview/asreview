@@ -200,7 +200,9 @@ def test_alc_from_toml_file(tmpdir):
 
 
 def test_alc_from_toml_file_with_loader(tmpdir):
-    fp = Path(tmpdir, "cycle.toml")
+    # Suffix must not be .toml. Opening every .toml in binary mode would
+    # let this pass without treating tomllib.load / tomli.load as binary.
+    fp = Path(tmpdir, "cycle.txt")
     fp.write_text('querier = "max"\nclassifier = "nb"\n')
 
     cycle = asr.ActiveLearningCycle.from_file(fp, load=tomllib.load)
@@ -214,6 +216,51 @@ def test_read_config_file_toml(tmpdir):
     fp.write_text('querier = "max"\nclassifier = "nb"\n')
 
     config = _read_config_file(fp)
+
+    assert config["querier"] == "max"
+    assert config["classifier"] == "nb"
+
+
+def test_read_config_file_custom_text_loader_receives_str(tmpdir):
+    fp = Path(tmpdir, "cycle.toml")
+    fp.write_text('querier = "max"\nclassifier = "nb"\n')
+
+    def load(f):
+        assert "b" not in f.mode
+        contents = f.read()
+        assert isinstance(contents, str)
+        return tomllib.loads(contents)
+
+    config = _read_config_file(fp, load=load)
+
+    assert config == {"querier": "max", "classifier": "nb"}
+
+
+def test_read_config_file_unknown_suffix(tmpdir):
+    fp = Path(tmpdir, "cycle.yaml")
+    fp.write_text("querier: max\n")
+
+    with pytest.raises(ValueError, match="Unsupported file format: .yaml"):
+        _read_config_file(fp)
+
+
+def test_read_config_file_tomli_load_opens_binary(tmpdir, monkeypatch):
+    import sys
+    import types
+
+    fp = Path(tmpdir, "cycle.txt")
+    fp.write_text('querier = "max"\nclassifier = "nb"\n')
+
+    def tomli_load(f):
+        raw = f.read()
+        assert isinstance(raw, bytes)
+        return tomllib.loads(raw.decode())
+
+    fake_tomli = types.ModuleType("tomli")
+    fake_tomli.load = tomli_load
+    monkeypatch.setitem(sys.modules, "tomli", fake_tomli)
+
+    config = _read_config_file(fp, load=tomli_load)
 
     assert config["querier"] == "max"
     assert config["classifier"] == "nb"
