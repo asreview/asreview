@@ -1,3 +1,5 @@
+import json
+import os
 from itertools import product
 from pathlib import Path
 
@@ -7,6 +9,12 @@ import asreview as asr
 from asreview.extensions import extensions
 from asreview.models.balancers import Balanced
 from asreview.models.queriers import Max
+from asreview.utils import _read_config_file
+
+try:
+    import tomllib
+except ImportError:
+    import tomli as tomllib
 
 classifier_parameters = {
     "nb": {"alpha": 3.822},
@@ -181,3 +189,92 @@ def test_alc_to_and_from_file(tmpdir, classifier, feature_extractor):
         == alc1_from_file.querier.get_params()
         == alc2_from_meta.querier.get_params()
     ), "Querier parameters do not match"
+
+
+def test_alc_from_toml_file(tmpdir):
+    fp = Path(tmpdir, "cycle.toml")
+    fp.write_text('querier = "max"\nclassifier = "nb"\n')
+
+    cycle = asr.ActiveLearningCycle.from_file(fp)
+
+    assert cycle.querier.name == "max"
+    assert cycle.classifier.name == "nb"
+
+
+def test_alc_from_toml_file_with_loader(tmpdir):
+    # Suffix must not be .toml. Opening every .toml in binary mode would
+    # let this pass without treating tomllib.load / tomli.load as binary.
+    fp = Path(tmpdir, "cycle.txt")
+    fp.write_text('querier = "max"\nclassifier = "nb"\n')
+
+    cycle = asr.ActiveLearningCycle.from_file(fp, load=tomllib.load)
+
+    assert cycle.querier.name == "max"
+    assert cycle.classifier.name == "nb"
+
+
+def test_read_config_file_toml(tmpdir):
+    fp = Path(tmpdir, "cycle.toml")
+    fp.write_text('querier = "max"\nclassifier = "nb"\n')
+
+    config = _read_config_file(fp)
+
+    assert config["querier"] == "max"
+    assert config["classifier"] == "nb"
+
+
+def test_read_config_file_custom_text_loader_receives_str(tmpdir):
+    fp = Path(tmpdir, "cycle.toml")
+    fp.write_text('querier = "max"\nclassifier = "nb"\n')
+
+    def load(f):
+        assert "b" not in f.mode
+        contents = f.read()
+        assert isinstance(contents, str)
+        return tomllib.loads(contents)
+
+    config = _read_config_file(fp, load=load)
+
+    assert config == {"querier": "max", "classifier": "nb"}
+
+
+def test_read_config_file_unknown_suffix(tmpdir):
+    fp = Path(tmpdir, "cycle.yaml")
+    fp.write_text("querier: max\n")
+
+    with pytest.raises(ValueError, match="Unsupported file format: .yaml"):
+        _read_config_file(fp)
+
+
+def test_read_config_file_tomli_load_opens_binary(tmpdir, monkeypatch):
+    import sys
+    import types
+
+    fp = Path(tmpdir, "cycle.txt")
+    fp.write_text('querier = "max"\nclassifier = "nb"\n')
+
+    def tomli_load(f):
+        raw = f.read()
+        assert isinstance(raw, bytes)
+        return tomllib.loads(raw.decode())
+
+    fake_tomli = types.ModuleType("tomli")
+    fake_tomli.load = tomli_load
+    monkeypatch.setitem(sys.modules, "tomli", fake_tomli)
+
+    config = _read_config_file(fp, load=tomli_load)
+
+    assert config["querier"] == "max"
+    assert config["classifier"] == "nb"
+
+
+def test_alc_from_file_descriptor_with_loader(tmpdir):
+    # from_file(fd, load=...) accepted an open file descriptor before the
+    # config reader moved into _read_config_file; keep that working.
+    fp = Path(tmpdir, "cycle.json")
+    fp.write_text('{"querier": "max"}')
+
+    fd = os.open(fp, os.O_RDONLY)
+    cycle = asr.ActiveLearningCycle.from_file(fd, load=json.load)
+
+    assert cycle.querier.name == "max"
