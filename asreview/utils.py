@@ -106,17 +106,24 @@ def _read_config_file(file_name, load=None):
     dict
         Parsed configuration.
     """
-    path = Path(file_name)
-    if _is_binary_config_loader(load) or (load is None and path.suffix == ".toml"):
+    try:
+        suffix = Path(file_name).suffix
+    except TypeError:
+        # An integer file descriptor has no suffix; only an explicit loader
+        # can say how to read it.
+        if load is None:
+            raise
+        suffix = ""
+    if _is_binary_config_loader(load) or (load is None and suffix == ".toml"):
         mode = "rb"
     else:
         mode = "r"
     with open(file_name, mode) as f:
         if load is not None:
             return load(f)
-        if path.suffix == ".json":
+        if suffix == ".json":
             return json.load(f)
-        elif path.suffix == ".toml":
+        elif suffix == ".toml":
             return tomllib.load(f)
         else:
-            raise ValueError(f"Unsupported file format: {path.suffix}")
+            raise ValueError(f"Unsupported file format: {suffix}")

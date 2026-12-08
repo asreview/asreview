@@ -1,3 +1,5 @@
+import json
+import os
 from itertools import product
 from pathlib import Path
 
@@ -264,3 +266,15 @@ def test_read_config_file_tomli_load_opens_binary(tmpdir, monkeypatch):
 
     assert config["querier"] == "max"
     assert config["classifier"] == "nb"
+
+
+def test_alc_from_file_descriptor_with_loader(tmpdir):
+    # from_file(fd, load=...) accepted an open file descriptor before the
+    # config reader moved into _read_config_file; keep that working.
+    fp = Path(tmpdir, "cycle.json")
+    fp.write_text('{"querier": "max"}')
+
+    fd = os.open(fp, os.O_RDONLY)
+    cycle = asr.ActiveLearningCycle.from_file(fd, load=json.load)
+
+    assert cycle.querier.name == "max"
