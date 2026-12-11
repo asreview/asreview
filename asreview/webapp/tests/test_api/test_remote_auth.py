@@ -27,6 +27,16 @@ def test_no_login_without_secret(client_remote_auth, uri="/"):
     assert response.status_code == 401
 
 
+@pytest.mark.parametrize("secret, status", [("secret", 200), ("wrong", 401)])
+def test_secret_sent_as_http_header(client_remote_auth, secret, status):
+    custom_headers = custom_remote_auth_headers(remote_user="foo@dev.bar", secret=None)
+    del custom_headers["environ_base"]["REMOTE_AUTH_SECRET"]
+    custom_headers["headers"] = {"Remote-Auth-Secret": secret}
+
+    r = client_remote_auth.get("/auth/user", **custom_headers)
+    assert r.status_code == status
+
+
 # ###################
 # LOGIN SUCCESSFUL
 # ###################
