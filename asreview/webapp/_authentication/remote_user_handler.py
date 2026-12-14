@@ -45,9 +45,13 @@ class RemoteUserHandler:
         """Check the request"s environment headers and extract the configured headers,
         falling back to the use of default values."""
 
+        # WSGI servers expose HTTP request headers with an "HTTP_" prefix
+        secret = env_headers.get("REMOTE_AUTH_SECRET") or env_headers.get(
+            "HTTP_REMOTE_AUTH_SECRET", ""
+        )
         if self.remote_auth_secret and not hmac.compare_digest(
             str(self.remote_auth_secret).encode("utf-8"),
-            str(env_headers.get("REMOTE_AUTH_SECRET", "")).encode("utf-8"),
+            str(secret).encode("utf-8"),
         ):
             raise RemoteUserNotAllowed
 
