@@ -1,6 +1,6 @@
 import shutil
+from datetime import UTC
 from datetime import datetime
-from datetime import timezone
 from pathlib import Path
 
 import jsonschema
@@ -60,7 +60,7 @@ def test_project_migration_1_to_3(tmpdir):
         ranking_times = db.get_last_ranking_table()["time"]
 
     def unix(*args):
-        return pytest.approx(datetime(*args, tzinfo=timezone.utc).timestamp(), abs=1e-3)
+        return pytest.approx(datetime(*args, tzinfo=UTC).timestamp(), abs=1e-3)
 
     assert result_times.min() == unix(2024, 1, 9, 16, 58, 24, 133515)
     assert result_times.max() == unix(2024, 1, 9, 16, 58, 58, 252752)
