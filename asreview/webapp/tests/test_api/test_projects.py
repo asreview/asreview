@@ -1343,3 +1343,42 @@ def test_duplicate_priors_never_appear_during_screening(client, user):
     # Duplicates are hidden during screening (only the base record is shown).
     expected_unlabeled = set(record_ids) - expected_prior_ids
     assert seen_record_ids.issubset(expected_unlabeled)
+
+
+def test_flatten_tags():
+    from asreview.webapp._api.projects import _flatten_tags
+
+    df = pd.DataFrame(
+        {
+            "record_id": [1, 2, 3],
+            "tags": [
+                [
+                    {
+                        "export": "group1",
+                        "values": [
+                            {"export": "tag_a", "checked": True},
+                            {"export": "tag_b", "checked": False},
+                        ],
+                    }
+                ],
+                None,
+                [
+                    {
+                        "export": "group1",
+                        "values": [
+                            {"export": "tag_a", "checked": False},
+                            {"export": "tag_b", "checked": True},
+                        ],
+                    }
+                ],
+            ],
+        }
+    )
+
+    flattened = _flatten_tags(df.copy(), tags_config=[{"export": "group1"}])
+    assert "tags" not in flattened.columns
+    assert flattened["tag_group1_tag_a"].tolist() == [1, pd.NA, 0]
+    assert flattened["tag_group1_tag_b"].tolist() == [0, pd.NA, 1]
+
+    no_tags = _flatten_tags(df.copy(), tags_config=None)
+    assert list(no_tags.columns) == ["record_id"]

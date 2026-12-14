@@ -1133,7 +1133,7 @@ def _flatten_tags(results, tags_config):
         return results
 
     df_tags = []
-    for row in results["tags"].values():
+    for row in results["tags"]:
         # fix migration of projects without list-like values in tags column
         if not isinstance(row, list):
             df_tags.append({})
