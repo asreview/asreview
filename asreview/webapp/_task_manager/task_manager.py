@@ -120,7 +120,12 @@ class TaskManager:
         self.client_conn = None
 
     def _migrate_created_at_column(self):
-        """Add created_at column if it doesn't exist (for existing deployments)."""
+        """Add created_at column if it doesn't exist (for existing deployments).
+
+        SQLite cannot add a column with a non-constant default, such as
+        CURRENT_TIMESTAMP, to a table that has rows. Add the column without a
+        default and fill it in for the projects already in the queue.
+        """
         try:
             # Check if created_at column exists
             result = self.session.execute(text("PRAGMA table_info(queue)"))
@@ -128,10 +133,13 @@ class TaskManager:
 
             if "created_at" not in columns:
                 logger.info("Adding created_at column to queue table")
-                # Add the column with a default value for existing records
+                self.session.execute(
+                    text("ALTER TABLE queue ADD COLUMN created_at DATETIME")
+                )
                 self.session.execute(
                     text(
-                        "ALTER TABLE queue ADD COLUMN created_at DATETIME DEFAULT CURRENT_TIMESTAMP"
+                        "UPDATE queue SET created_at = CURRENT_TIMESTAMP "
+                        "WHERE created_at IS NULL"
                     )
                 )
                 self.session.commit()
