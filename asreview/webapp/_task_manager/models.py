@@ -1,5 +1,5 @@
+from datetime import UTC
 from datetime import datetime
-from datetime import timezone
 
 from sqlalchemy import Boolean
 from sqlalchemy import Column
@@ -18,6 +18,4 @@ class ProjectQueueModel(Base):
     id = Column(Integer, primary_key=True)
     project_id = Column(String(250), nullable=False, unique=True)
     simulation = Column(Boolean, nullable=False, default=False)
-    created_at = Column(
-        DateTime, nullable=False, default=lambda: datetime.now(timezone.utc)
-    )
+    created_at = Column(DateTime, nullable=False, default=lambda: datetime.now(UTC))
