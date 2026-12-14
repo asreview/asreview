@@ -223,6 +223,33 @@ def test_cycle_config(tmpdir, demo_data_path, tmp_project):
     # todo save and test for params in simulation
 
 
+def test_cycle_config_toml(tmpdir, demo_data_path, tmp_project):
+    fp_cycle = Path(tmpdir, "cycle.toml")
+    fp_cycle.write_text(
+        """\
+querier = "max"
+classifier = "nb"
+balancer = "balanced"
+feature_extractor = "tfidf"
+
+[classifier_param]
+alpha = 5
+"""
+    )
+
+    _cli_simulate(f"{demo_data_path} -o {tmp_project} --config-file {fp_cycle}".split())
+
+    with asr.Project.load(tmp_project, tmpdir).db as db:
+        results = db.get_results_table()
+
+    recorded = results[results["classifier"].notna()]
+    assert not recorded.empty
+    assert all(recorded["classifier"] == "nb")
+    assert all(recorded["balancer"] == "balanced")
+    assert all(recorded["feature_extractor"] == "tfidf")
+    assert all(recorded["querier"] == "max")
+
+
 def test_grouped_records(tmp_path, demo_data, tmp_project, tmpdir):
     data_path = tmp_path / "duplicate_data.csv"
     duplicate_demo_data = pd.concat([demo_data, demo_data])

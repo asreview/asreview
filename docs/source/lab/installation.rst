@@ -4,7 +4,7 @@ Installation
 Install ASReview LAB
 ---------------------
 
-ASReview LAB requires Python 3.10 or later. Detailed step-by-step instructions for
+ASReview LAB requires Python 3.11 or later. Detailed step-by-step instructions for
 installing Python and ASReview LAB are available for `Windows
 <https://asreview.ai/download>`__ and `macOS/Linux
 <https://asreview.ai/download/>`__ users.

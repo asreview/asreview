@@ -287,11 +287,9 @@ class ActiveLearningCycle:
             Config reader. Default tomllib.load for TOML (.toml) files,
             otherwise json.load.
         """
-        if load is not None:
-            with open(fp, "r") as f:
-                return cls.from_meta(ActiveLearningCycleData(**load(f)))
-
-        return cls.from_meta(ActiveLearningCycleData(**_read_config_file(fp)))
+        return cls.from_meta(
+            ActiveLearningCycleData(**_read_config_file(fp, load=load))
+        )
 
     def to_meta(self):
         return ActiveLearningCycleData(

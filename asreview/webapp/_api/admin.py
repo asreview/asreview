@@ -15,8 +15,8 @@
 import json
 import logging
 import socket
+from datetime import UTC
 from datetime import datetime
-from datetime import timezone
 from pathlib import Path
 
 from flask import Blueprint
@@ -874,7 +874,7 @@ def get_task_queue_status():
                 # Calculate waiting time in seconds for each task
                 waiting_seconds = None
                 if task.created_at:
-                    time_diff = datetime.now(timezone.utc) - task.created_at
+                    time_diff = datetime.now(UTC) - task.created_at
                     waiting_seconds = round(time_diff.total_seconds(), 2)
 
                 waiting_projects.append(
@@ -887,7 +887,7 @@ def get_task_queue_status():
 
             # Calculate oldest waiting time (timestamps already converted)
             if waiting_tasks and waiting_tasks[0].created_at:
-                time_diff = datetime.now(timezone.utc) - waiting_tasks[0].created_at
+                time_diff = datetime.now(UTC) - waiting_tasks[0].created_at
                 oldest_waiting_seconds = int(time_diff.total_seconds())
 
             # Try to get Task Manager status
@@ -974,7 +974,7 @@ def reset_task_queue():
 def _ensure_utc_timezone(dt):
     """Convert naive datetime to UTC timezone-aware datetime."""
     if dt and dt.tzinfo is None:
-        return dt.replace(tzinfo=timezone.utc)
+        return dt.replace(tzinfo=UTC)
     return dt
 
 

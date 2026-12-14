@@ -15,15 +15,11 @@
 __all__ = []
 
 import json
+import tomllib
 from pathlib import Path
 from urllib.error import HTTPError
 from urllib.parse import urlparse
 from urllib.request import urlopen
-
-try:
-    import tomllib
-except ImportError:
-    import tomli as tomllib
 
 import numpy as np
 
@@ -70,13 +66,43 @@ def _is_url(url):
         return False
 
 
-def _read_config_file(file_name):
-    """Read the configuration file and return the content as a dictionary."""
-    path = Path(file_name)
-    with open(file_name, "r") as f:
-        if path.suffix == ".json":
+def _read_config_file(file_name, load=None):
+    """Read a JSON or TOML configuration file.
+
+    Parameters
+    ----------
+    file_name: str, Path
+        Path to the configuration file.
+    load: callable, optional
+        Reader called with the open file handle. When omitted, ``.json``
+        files are read with ``json.load`` and ``.toml`` files with
+        ``tomllib.load``. The file is opened in binary mode for that
+        default TOML reader and when ``load`` is ``tomllib.load``. Any
+        other loader receives a text-mode handle.
+
+    Returns
+    -------
+    dict
+        Parsed configuration.
+    """
+    try:
+        suffix = Path(file_name).suffix
+    except TypeError:
+        # An integer file descriptor has no suffix; only an explicit loader
+        # can say how to read it.
+        if load is None:
+            raise
+        suffix = ""
+    if load is tomllib.load or (load is None and suffix == ".toml"):
+        mode = "rb"
+    else:
+        mode = "r"
+    with open(file_name, mode) as f:
+        if load is not None:
+            return load(f)
+        if suffix == ".json":
             return json.load(f)
-        elif path.suffix == ".toml":
+        elif suffix == ".toml":
             return tomllib.load(f)
         else:
-            raise ValueError(f"Unsupported file format: {path.suffix}")
+            raise ValueError(f"Unsupported file format: {suffix}")
