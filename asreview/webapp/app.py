@@ -15,12 +15,8 @@
 import json
 import logging
 import os
+import tomllib
 from pathlib import Path
-
-try:
-    import tomllib
-except ImportError:
-    import tomli as tomllib
 
 from flask import Flask
 from flask import jsonify

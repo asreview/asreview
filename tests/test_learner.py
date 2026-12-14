@@ -1,5 +1,6 @@
 import json
 import os
+import tomllib
 from itertools import product
 from pathlib import Path
 
@@ -10,11 +11,6 @@ from asreview.extensions import extensions
 from asreview.models.balancers import Balanced
 from asreview.models.queriers import Max
 from asreview.utils import _read_config_file
-
-try:
-    import tomllib
-except ImportError:
-    import tomli as tomllib
 
 classifier_parameters = {
     "nb": {"alpha": 3.822},
@@ -203,7 +199,7 @@ def test_alc_from_toml_file(tmpdir):
 
 def test_alc_from_toml_file_with_loader(tmpdir):
     # Suffix must not be .toml. Opening every .toml in binary mode would
-    # let this pass without treating tomllib.load / tomli.load as binary.
+    # let this pass without treating tomllib.load as binary.
     fp = Path(tmpdir, "cycle.txt")
     fp.write_text('querier = "max"\nclassifier = "nb"\n')
 
@@ -244,28 +240,6 @@ def test_read_config_file_unknown_suffix(tmpdir):
 
     with pytest.raises(ValueError, match="Unsupported file format: .yaml"):
         _read_config_file(fp)
-
-
-def test_read_config_file_tomli_load_opens_binary(tmpdir, monkeypatch):
-    import sys
-    import types
-
-    fp = Path(tmpdir, "cycle.txt")
-    fp.write_text('querier = "max"\nclassifier = "nb"\n')
-
-    def tomli_load(f):
-        raw = f.read()
-        assert isinstance(raw, bytes)
-        return tomllib.loads(raw.decode())
-
-    fake_tomli = types.ModuleType("tomli")
-    fake_tomli.load = tomli_load
-    monkeypatch.setitem(sys.modules, "tomli", fake_tomli)
-
-    config = _read_config_file(fp, load=tomli_load)
-
-    assert config["querier"] == "max"
-    assert config["classifier"] == "nb"
 
 
 def test_alc_from_file_descriptor_with_loader(tmpdir):
