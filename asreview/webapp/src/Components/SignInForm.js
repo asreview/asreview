@@ -1,5 +1,6 @@
 import { Visibility, VisibilityOff } from "@mui/icons-material";
 import {
+  Box,
   Button,
   CardActions,
   CardContent,
@@ -65,12 +66,6 @@ const SignInForm = () => {
     mutate({ email, password });
   };
 
-  // const handleEnterKey = (e) => {
-  //   if (e.keyCode === 13) {
-  //     handleSubmit(e);
-  //   }
-  // };
-
   return (
     <>
       {!forgotPassword && (
@@ -78,7 +73,7 @@ const SignInForm = () => {
           <CardHeader title="Sign in" />
 
           {!window.oAuthData && (
-            <>
+            <Box component="form" onSubmit={handleSubmit} noValidate>
               <CardContent>
                 <Stack spacing={3}>
                   <TextField
@@ -128,36 +123,57 @@ const SignInForm = () => {
                 {isError && <InlineErrorHandler message={error.message} />}
               </CardContent>
 
-              <CardActions sx={{ p: 2 }}>
+              <CardActions
+                disableSpacing
+                sx={{
+                  p: 2,
+                  pt: 1,
+                  flexDirection: "column",
+                  alignItems: "stretch",
+                  gap: 1,
+                }}
+              >
                 <Button
                   id="sign-in"
+                  type="submit"
                   disabled={isLoading}
                   variant="contained"
                   color="primary"
-                  onClick={handleSubmit}
+                  size="large"
+                  fullWidth
                 >
                   Sign in
                 </Button>
-                {window.allowAccountCreation && (
-                  <Button
-                    id="create-profile"
-                    onClick={() => navigate("/signup")}
-                    sx={{ textTransform: "none" }}
+                {(window.allowAccountCreation || window.emailVerification) && (
+                  <Stack
+                    direction="row"
+                    sx={{
+                      mx: -1,
+                      flexWrap: "wrap",
+                      justifyContent: "space-between",
+                      "& .MuiButton-root": { whiteSpace: "nowrap" },
+                    }}
                   >
-                    Create profile
-                  </Button>
-                )}
-                {window.emailVerification && (
-                  <Button
-                    id="forgot-password"
-                    onClick={() => navigate("/forgot_password")}
-                    sx={{ textTransform: "none" }}
-                  >
-                    Forgot password
-                  </Button>
+                    {window.allowAccountCreation && (
+                      <Button
+                        id="create-profile"
+                        onClick={() => navigate("/signup")}
+                      >
+                        Create profile
+                      </Button>
+                    )}
+                    {window.emailVerification && (
+                      <Button
+                        id="forgot-password"
+                        onClick={() => navigate("/forgot_password")}
+                      >
+                        Forgot password?
+                      </Button>
+                    )}
+                  </Stack>
                 )}
               </CardActions>
-            </>
+            </Box>
           )}
 
           {window.oAuthData && Object.keys(window.oAuthData).length > 0 && (

@@ -7,16 +7,23 @@ import {
   Alert,
   Typography,
 } from "@mui/material";
+import * as React from "react";
 import ReactMarkdown from "react-markdown";
 
 import {
   ConfirmAccount,
   ForgotPassword,
   HelpPrivacyTermsButton,
+  LoginNotice,
   ResetPassword,
   SignInForm,
   SignUpForm,
 } from "Components";
+import {
+  loginNoticeAcknowledged,
+  loginNoticeEnabled,
+} from "Components/LoginNotice";
+import { WordMark } from "icons/WordMark";
 
 const AuthPage = ({
   signIn = false,
@@ -25,6 +32,12 @@ const AuthPage = ({
   resetPassword = false,
   confirmAccount = false,
 }) => {
+  const [noticeAcknowledged, setNoticeAcknowledged] = React.useState(
+    loginNoticeAcknowledged,
+  );
+  const showLoginNotice =
+    (signIn || signUp) && loginNoticeEnabled() && !noticeAcknowledged;
+
   return (
     <Grid
       container
@@ -47,44 +60,65 @@ const AuthPage = ({
       >
         <Fade in timeout={300}>
           <Box sx={{ width: { xs: "100%", sm: "400px" } }}>
+            <Box
+              sx={{
+                display: { xs: "block", md: "none" },
+                width: 200,
+                height: 50,
+                mx: "auto",
+                mb: 1,
+              }}
+            >
+              <WordMark role="img" aria-label="ASReview LAB" />
+            </Box>
             <Card>
-              {typeof window.loginInfo === "string" &&
-                window.loginInfo.length > 0 && (
-                  <CardContent>
-                    <Alert
-                      severity="info"
-                      color="secondary"
-                      sx={{
-                        alignItems: "flex-start",
-                        "& .MuiAlert-icon": {
-                          marginTop: "0px",
-                        },
-                        "& .MuiAlert-message": {
-                          paddingTop: "2px",
-                          "& > *:first-child": {
-                            marginTop: "6px",
-                          },
-                          "& > *:last-child": {
-                            marginBottom: 0,
-                          },
-                        },
-                      }}
-                    >
-                      <ReactMarkdown>{window.loginInfo}</ReactMarkdown>
-                    </Alert>
-                  </CardContent>
-                )}
-
-              {signUp && <SignUpForm />}
-              {signIn && (
-                <SignInForm
-                  allowAccountCreation={window.allowAccountCreation}
-                  emailVerification={window.emailVerification}
+              {showLoginNotice ? (
+                <LoginNotice
+                  onAcknowledge={() => setNoticeAcknowledged(true)}
                 />
+              ) : (
+                <Fade in timeout={300}>
+                  <Box>
+                    {typeof window.loginInfo === "string" &&
+                      window.loginInfo.length > 0 && (
+                        <CardContent>
+                          <Alert
+                            severity="info"
+                            color="secondary"
+                            sx={{
+                              alignItems: "flex-start",
+                              "& .MuiAlert-icon": {
+                                marginTop: "0px",
+                              },
+                              "& .MuiAlert-message": {
+                                paddingTop: "2px",
+                                "& > *:first-child": {
+                                  marginTop: "6px",
+                                },
+                                "& > *:last-child": {
+                                  marginBottom: 0,
+                                },
+                              },
+                            }}
+                          >
+                            <ReactMarkdown>{window.loginInfo}</ReactMarkdown>
+                          </Alert>
+                        </CardContent>
+                      )}
+
+                    {signUp && <SignUpForm />}
+                    {signIn && (
+                      <SignInForm
+                        allowAccountCreation={window.allowAccountCreation}
+                        emailVerification={window.emailVerification}
+                      />
+                    )}
+                    {confirmAccount && <ConfirmAccount />}
+                    {forgotPassword && <ForgotPassword />}
+                    {resetPassword && <ResetPassword />}
+                  </Box>
+                </Fade>
               )}
-              {confirmAccount && <ConfirmAccount />}
-              {forgotPassword && <ForgotPassword />}
-              {resetPassword && <ResetPassword />}
             </Card>
             <HelpPrivacyTermsButton />
           </Box>

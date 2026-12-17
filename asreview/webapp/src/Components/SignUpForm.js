@@ -280,22 +280,33 @@ const SignUpForm = () => {
           </Stack>
         </Stack>
       </CardContent>
-      <CardActions sx={{ p: 2 }}>
+      <CardActions
+        disableSpacing
+        sx={{
+          p: 2,
+          pt: 1,
+          flexDirection: "column",
+          alignItems: "stretch",
+          gap: 1,
+        }}
+      >
         <Button
           id="create-profile"
           variant="contained"
           color={formik.isValid ? "primary" : "inherit"}
+          size="large"
+          fullWidth
           onClick={handleSubmit}
           disabled={isLoading}
         >
-          Create
+          Create profile
         </Button>
         <Button
           id="sign-in"
           onClick={() => navigate("/signin")}
-          sx={{ textTransform: "none" }}
+          sx={{ alignSelf: "flex-start", ml: -1, whiteSpace: "nowrap" }}
         >
-          Sign In instead
+          Sign in instead
         </Button>
       </CardActions>
     </>

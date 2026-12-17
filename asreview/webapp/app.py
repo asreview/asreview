@@ -256,12 +256,21 @@ def create_app(**config_vars):
             terms_of_agreement = "false"
             terms_text = ""
 
+        # Notice that users acknowledge before they sign in, for example on a
+        # demo server. True shows the built-in notice, a string custom text.
+        login_notice = app.config.get("LOGIN_NOTICE", False)
+        if isinstance(login_notice, str):
+            login_notice = login_notice.strip() or False
+        else:
+            login_notice = login_notice is True
+
         return render_template(
             "index.html",
             api_url=app.config.get("API_URL", "/"),
             asreview_version=asreview_version,
             authentication=str(app.config.get("AUTHENTICATION", True)).lower(),
             login_info=app.config.get("LOGIN_INFO", ""),
+            login_notice=login_notice,
             allow_account_creation=str(
                 app.config.get("ALLOW_ACCOUNT_CREATION", True)
             ).lower(),
