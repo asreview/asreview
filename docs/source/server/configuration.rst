@@ -171,6 +171,14 @@ Login configuration
 
    Database URI for ASReview LAB.
 
+.. option:: ASREVIEW_LAB_LOGIN_NOTICE
+
+   Notice that users must acknowledge with "I understand" before they can sign
+   in or create a profile. Set to ``true`` to show the built-in demo server
+   notice (academic and experimental use only, no backups, no sensitive data),
+   or to a string with your own text in Markdown. Disabled by default. Users
+   see the notice once per browser tab.
+
 Account creation configuration
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 

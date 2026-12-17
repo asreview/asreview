@@ -11,6 +11,7 @@ export { default as InlineErrorHandler } from "./InlineErrorHandler";
 export { default as InteractionButtons } from "./InteractionButtons";
 export { default as JoinProject } from "./JoinProject";
 export { default as LandingDrawerItems } from "./LandingDrawerItems";
+export { default as LoginNotice } from "./LoginNotice";
 export { default as OpenInNewIconStyled } from "./OpenInNewIconStyled";
 export { default as OAuthTermsDialog } from "./OAuthTermsDialog";
 export { default as OTPFormField } from "./OTPFormField";
