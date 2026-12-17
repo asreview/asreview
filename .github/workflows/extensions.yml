@@ -1,5 +1,11 @@
 name: Test ASReview extensions
-on: [push, pull_request]
+on:
+  push:
+    branches: [main, "*.x"]
+  pull_request:
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 jobs:
   test-asreview-datatools:
     name: test-asreview-datatools
