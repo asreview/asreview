@@ -3,6 +3,7 @@ from urllib.request import urlretrieve
 
 import pytest
 import rispy
+from openpyxl import Workbook
 from pytest import mark
 
 import asreview as asr
@@ -50,6 +51,37 @@ def test_reader(test_file, n_lines, ignore_col):
     for col in cols:
         values = [getattr(record, col) for record in records]
         assert len(values) == n_lines
+
+
+@pytest.mark.parametrize(
+    "budget_index", [0, 1, None], ids=["budget-first", "budget-last", "citations-only"]
+)
+def test_excel_numeric_header(tmp_path, budget_index):
+    expected = [
+        ("Wetland restoration", "We measured changes in marsh vegetation.", 1),
+        ("Urban lighting", "We surveyed street lighting in three cities.", 0),
+    ]
+    workbook = Workbook()
+    citations = workbook.active
+    citations.title = "Citations"
+    citations.append(["Title", "Abstract", "Included"])
+    for row in expected:
+        citations.append(row)
+
+    if budget_index is None:
+        citations["D1"] = 2026
+        citations["D2"] = 75
+        citations["D3"] = 32
+    else:
+        budget = workbook.create_sheet("Budget", index=budget_index)
+        budget.append([2026, "Expense"])
+        budget.append([125, "Travel"])
+
+    path = tmp_path / "citations.xlsx"
+    workbook.save(path)
+
+    records = load_records(path)
+    assert [(r.title, r.abstract, r.included) for r in records] == expected
 
 
 @mark.internet_required
