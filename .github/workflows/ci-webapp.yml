@@ -16,10 +16,10 @@ jobs:
         run: |
           cd asreview/webapp
           npm install
-      - name: Run Prettier
+      - name: Check formatting with Prettier
         run: |
           cd asreview/webapp
-          npm run format
+          npx prettier --check .
   vitest:
     runs-on: ubuntu-latest
     steps:
