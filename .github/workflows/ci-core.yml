@@ -4,8 +4,8 @@ jobs:
   ruff:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.13"
       - name: Install ruff
@@ -22,12 +22,12 @@ jobs:
         python: ["3.13", "3.15"]
     runs-on: ${{ matrix.os }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           submodules: recursive
           fetch-depth: 0
           fetch-tags: true
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v7
         with:
           python-version: ${{ matrix.python }}
       - name: Install packages
@@ -36,7 +36,7 @@ jobs:
           pip install --no-cache-dir .[test]
           pip install --no-cache-dir .
       - name: Cache synergy dataset
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: ~/.synergy_dataset_source
           key: synergy-plus-dataset-${{ runner.os }}-v3.0
@@ -52,7 +52,7 @@ jobs:
           print('Synergy dataset available:', _dataset_available())
           "
       - name: Cache OSF test data
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: ~/.cache/asreview_tests
           key: osf-test-data-v1
