@@ -171,19 +171,14 @@ class BaseReader(ABC):
         Returns
         -------
         pd.DataFrame
-            Dataframe with column names lowercased and stripped of white space. In
+            Dataframe with string column names lowercased and stripped of whitespace. In
             addition, for the columns in `__alternative_column_names__`, the first
             alternative column name in the data will be used as input for the column
             values.
         """
-        # The original dataset object allowed for uppercase column names.
-        # Here I just lowercase all column names, but might cause bugs if we then
-        # have two columns with the same name. I.e. 'Title' & 'title' -> 'title'. I
-        # assume this won't really happen though.
-        df.columns = [col.lower() for col in df.columns]
-
-        # This one also occurred in the original dataset object.
-        df.columns = [col.strip() for col in df.columns]
+        df.columns = [
+            col.lower().strip() if isinstance(col, str) else col for col in df.columns
+        ]
 
         # Allow for alternative column names.
         for column, alternative_columns in cls.__alternative_column_names__.items():
