@@ -8,7 +8,7 @@ COPY asreview/webapp/ ./
 RUN npm run build
 
 # Build asreview and its server dependencies
-FROM python:3.11-slim AS builder
+FROM python:3.15-slim AS builder
 WORKDIR /app
 
 # git provides the version (setuptools_scm), the rest builds psycopg2
@@ -22,7 +22,7 @@ RUN pip3 install --no-cache-dir --upgrade pip setuptools \
     && pip3 install --no-cache-dir --user . gunicorn psycopg2
 
 # Final image, without build tools
-FROM python:3.11-slim
+FROM python:3.15-slim
 
 VOLUME /project_folder
 
