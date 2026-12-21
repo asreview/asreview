@@ -15,6 +15,7 @@
     "formik": "^2.4.6",
     "html-to-image": "^1.11.11",
     "javascript-time-ago": "^2.5.11",
+    "qs": "^6.17.2",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
     "react-dropzone": "^14.2.3",
@@ -26,53 +27,27 @@
     "react-qr-code": "^2.0.18",
     "react-query": "^3.39.3",
     "react-router-dom": "^7.18.7",
-    "react-scripts": "^5.0.1",
     "react-share": "^5.1.1",
     "yup": "^1.4.0"
   },
   "scripts": {
-    "start": "react-scripts start",
-    "build": "react-scripts build",
-    "test": "react-scripts test",
-    "eject": "react-scripts eject",
+    "start": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "test": "vitest",
     "prepare": "cd ../.. && husky asreview/webapp/.husky",
     "format": "prettier --write ."
   },
-  "eslintConfig": {
-    "extends": "react-app"
-  },
-  "browserslist": {
-    "production": [
-      ">0.2%",
-      "not dead",
-      "not op_mini all"
-    ],
-    "development": [
-      "last 1 chrome version",
-      "last 1 firefox version",
-      "last 1 safari version"
-    ]
-  },
   "devDependencies": {
+    "@vitejs/plugin-react": "^6.3.1",
+    "happy-dom": "^21.0.4",
     "husky": "^9.1.5",
     "lint-staged": "^15.5.2",
-    "node-fetch": ">=3.3.2",
-    "prettier": "3.3.3"
+    "prettier": "3.3.3",
+    "vite": "^8.4.5",
+    "vitest": "^5.1.2"
   },
   "lint-staged": {
     "*": "prettier --write --ignore-unknown"
-  },
-  "overrides": {
-    "nth-check": "^2.1.1",
-    "qs": "^6.17.1",
-    "serialize-javascript": "^7.1.5",
-    "underscore": "^1.13.8",
-    "websocket-driver": "^0.8.3",
-    "resolve-url-loader": {
-      "postcss": "^8.5.34"
-    },
-    "sockjs": {
-      "uuid": "^11.1.1"
-    }
   }
 }

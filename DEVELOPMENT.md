@@ -128,9 +128,21 @@ REACT_APP_API_URL=http://localhost:5010 npm start
 
 Alternative is to add this `REACT_APP_API_URL` to the `.env.development` file in the
 `/asreview/webapp` folder. Override this config file with a local version
-(e.g. `/asreview/webapp/.env.development.local`). More information https://create-react-app.dev/docs/adding-custom-environment-variables/#adding-development-environment-variables-in-env.
+(e.g. `/asreview/webapp/.env.development.local`). The front end is built with
+[Vite](https://vite.dev/), which reads these files as described in
+https://vite.dev/guide/env-and-mode. Vite is configured to expose variables with
+the `REACT_APP_` prefix.
 
 ## Testing
+
+### Front end
+
+The React application is tested with [Vitest](https://vitest.dev/). Run the
+tests from the `asreview/webapp` folder with
+
+```sh
+npm test
+```
 
 ### Git Submodules
 
