@@ -37,6 +37,23 @@ jobs:
         run: |
           cd asreview/webapp
           npx vitest run
+  eslint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "24"
+          cache: "npm"
+          cache-dependency-path: "asreview/webapp/package-lock.json"
+      - name: Install dependencies
+        run: |
+          cd asreview/webapp
+          npm ci
+      - name: Lint JavaScript
+        run: |
+          cd asreview/webapp
+          npm run lint
   ruff:
     runs-on: ubuntu-latest
     steps:

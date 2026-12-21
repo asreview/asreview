@@ -169,14 +169,17 @@ ruff check .
 ruff format .
 ```
 
-For the React application, Prettier is used to format the files.
-Install prettier by following the instructions at https://prettier.io/docs/en/install.html.
+For the React application, Prettier is used to format the files and ESLint
+to lint them. Both are installed with `npm install` in the `asreview/webapp`
+folder. Run them from that folder with
 
-Run the formatter with
-
-```
+```sh
 npx prettier --write .
+npm run lint
 ```
+
+The git hook installed by `npm install` runs Prettier and ESLint on the
+staged files of the React application.
 
 There is also a `pre-commit` available to handle linting and formatting.
 
