@@ -18,8 +18,10 @@ from asreview.webapp.utils import asreview_path
 from asreview.webapp.utils import get_project_path
 from asreview.webapp.utils import get_projects
 
-# this is a global variable for accessing the database
-DB = SQLAlchemy()
+# this is a global variable for accessing the database. Connections are
+# checked before use, so a restarted database server doesn't fail requests on
+# stale connections. SQLALCHEMY_ENGINE_OPTIONS in the config overrides this.
+DB = SQLAlchemy(engine_options={"pool_pre_ping": True})
 
 
 __all__ = [
