@@ -27,7 +27,7 @@
     "react-oauth-popup": "^1.0.5",
     "react-qr-code": "^2.0.18",
     "react-router-dom": "^7.18.7",
-    "react-share": "^5.1.1",
+    "react-share": "^6.1.0",
     "yup": "^1.4.0"
   },
   "scripts": {
