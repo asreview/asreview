@@ -17,7 +17,7 @@ import {
 } from "@mui/material";
 import { useCallback } from "react";
 import { useDropzone } from "react-dropzone";
-import { useMutation, useQueryClient } from "react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 
 import { useMediaQuery } from "@mui/material";
 
@@ -175,25 +175,32 @@ const ImportProject = ({ ...buttonProps }) => {
     resetProgress,
   } = useUploadProgress();
 
-  const { mutate, isLoading, data, isError, error } = useMutation(
-    ProjectAPI.mutateImportProject,
-    {
-      mutationKey: ["importProject"],
-      onSuccess: (data) => {
-        resetProgress();
-        queryClient.invalidateQueries("fetchProjects");
+  const {
+    mutate,
+    isPending: isLoading,
+    data,
+    isError,
+    error,
+  } = useMutation({
+    mutationFn: ProjectAPI.mutateImportProject,
+    mutationKey: ["importProject"],
+    onSuccess: (data) => {
+      resetProgress();
+      queryClient.invalidateQueries({
+        queryKey: ["fetchProjects"],
+      });
 
-        if (data?.warnings.length === 0) {
-          navigateToProject(data?.data?.mode, data?.data?.id);
-        } else {
-          toggleWarningDialog();
-        }
-      },
-      onError: () => {
-        resetProgress();
-      },
+      if (data?.warnings.length === 0) {
+        navigateToProject(data?.data?.mode, data?.data?.id);
+      } else {
+        toggleWarningDialog();
+      }
     },
-  );
+
+    onError: () => {
+      resetProgress();
+    },
+  });
 
   const navigateToProject = (mode, project_id) => {
     const projectSubset = mode === "oracle" ? "reviews" : "simulations";

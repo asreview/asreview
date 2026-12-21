@@ -269,7 +269,7 @@ export default function ProgressDensityChart(props) {
   return (
     <Card sx={{ backgroundColor: "transparent", position: "relative", mt: 2 }}>
       <CardErrorHandler
-        queryKey={"fetchGenericData"}
+        queryKey={["fetchGenericData"]}
         error={props.genericDataQuery?.error}
         isError={!!props.genericDataQuery?.isError}
       />

@@ -18,7 +18,7 @@ import { StyledLightBulb } from "StyledComponents/StyledLightBulb";
 import KeyboardArrowRightOutlinedIcon from "@mui/icons-material/KeyboardArrowRightOutlined";
 import { useMediaQuery } from "@mui/material";
 import { ProjectAPI } from "api";
-import { useQuery } from "react-query";
+import { useQuery } from "@tanstack/react-query";
 
 const FlowChartStep = ({ value, label }) => {
   return (
@@ -44,13 +44,11 @@ const FlowChartArrow = () => <KeyboardArrowRightOutlinedIcon />;
 const ModelFlowChart = ({ record }) => {
   const mobile = useMediaQuery((theme) => theme.breakpoints.down("md"));
 
-  const { data, isLoading } = useQuery(
-    ["fetchLearners"],
-    ProjectAPI.fetchLearners,
-    {
-      refetchOnWindowFocus: false,
-    },
-  );
+  const { data, isLoading } = useQuery({
+    queryKey: ["fetchLearners"],
+    queryFn: ProjectAPI.fetchLearners,
+    refetchOnWindowFocus: false,
+  });
 
   const classifierName = data?.models?.classifiers.filter(
     (classifier) => classifier.name === record.state.classifier,

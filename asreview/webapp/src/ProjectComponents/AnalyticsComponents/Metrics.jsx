@@ -14,7 +14,7 @@ import {
 } from "@mui/material";
 import { ProjectAPI } from "api";
 import { useState } from "react";
-import { useQuery } from "react-query";
+import { useQuery } from "@tanstack/react-query";
 import { StyledLightBulb } from "StyledComponents/StyledLightBulb";
 
 function MetricsInfoPopover({ open, anchorEl, onClose }) {
@@ -93,14 +93,15 @@ export default function Metrics({ project_id }) {
     setAnchorEl(null);
   };
 
-  const { data, isLoading } = useQuery(
-    ["fetchMetrics", { project_id }],
-    ({ queryKey }) =>
+  const { data, isLoading } = useQuery({
+    queryKey: ["fetchMetrics", { project_id }],
+    queryFn: ({ queryKey }) =>
       ProjectAPI.fetchMetrics({
         queryKey,
       }),
-    { refetchOnWindowFocus: false },
-  );
+
+    refetchOnWindowFocus: false,
+  });
 
   return (
     <Card sx={{ position: "relative", bgcolor: "transparent" }}>

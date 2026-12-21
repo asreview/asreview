@@ -7,7 +7,7 @@ import {
   TextField,
 } from "@mui/material";
 import * as React from "react";
-import { useMutation } from "react-query";
+import { useMutation } from "@tanstack/react-query";
 import { useNavigate } from "react-router-dom";
 
 import AuthAPI from "api/AuthAPI";
@@ -16,10 +16,16 @@ const ForgotPassword = ({ showNotification }) => {
   const navigate = useNavigate();
   const [email, setEmail] = React.useState("");
 
-  const { isLoading, mutate, reset } = useMutation(AuthAPI.forgotPassword, {
+  const {
+    isPending: isLoading,
+    mutate,
+    reset,
+  } = useMutation({
+    mutationFn: AuthAPI.forgotPassword,
     onSuccess: () => {
       navigate(`/reset_password?email=${encodeURIComponent(email)}`);
     },
+
     onError: (data) => {
       console.error("Forgot password error", data);
     },

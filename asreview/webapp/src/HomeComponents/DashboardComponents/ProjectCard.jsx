@@ -15,7 +15,7 @@ import ReviewScreenOutlined from "icons/ReviewScreenOutlined";
 import { ProjectDeleteDialog, ProjectRenameDialog } from "ProjectComponents";
 import { SetupDialog } from "ProjectComponents/SetupComponents";
 import * as React from "react";
-import { useMutation, useQuery, useQueryClient } from "react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate } from "react-router-dom";
 
 import {
@@ -67,19 +67,24 @@ const ProjectCard = ({ project, mode, showSimulatingSpinner = true }) => {
   const {
     // error: exportProjectError,
     // isError: isExportProjectError,
+    dataUpdatedAt: exportUpdatedAt,
+    errorUpdatedAt: exportErrorUpdatedAt,
     isFetching: isExportingProject,
-  } = useQuery(
-    ["fetchExportProject", { project_id: project.id }],
-    ProjectAPI.fetchExportProject,
-    {
-      enabled: exporting,
-      refetchOnWindowFocus: false,
-      onSettled: () => {
-        setExporting(false);
-        setAnchorEl(null);
-      },
-    },
-  );
+  } = useQuery({
+    queryKey: ["fetchExportProject", { project_id: project.id }],
+    queryFn: ProjectAPI.fetchExportProject,
+    enabled: exporting,
+    refetchOnWindowFocus: false,
+  });
+
+  // End the export once the request has succeeded or failed.
+  React.useEffect(() => {
+    if (exporting && (exportUpdatedAt || exportErrorUpdatedAt)) {
+      setExporting(false);
+      setAnchorEl(null);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [exportUpdatedAt, exportErrorUpdatedAt]);
 
   const openProject = (path = "") => {
     if (review?.status === projectStatuses.SETUP) {
@@ -89,23 +94,22 @@ const ProjectCard = ({ project, mode, showSimulatingSpinner = true }) => {
     }
   };
 
-  const { mutate: handleClickUpdateStatus } = useMutation(
-    ProjectAPI.mutateReviewStatus,
-    {
-      onSuccess: (data) => {
-        queryClient.setQueryData(
-          ["fetchProjectStatus", { project_id: project.id }],
-          data,
-        );
-        queryClient.invalidateQueries([
-          "fetchProjectInfo",
-          { project_id: project.id },
-        ]);
-        queryClient.invalidateQueries("fetchProjects");
-        setAnchorEl(null);
-      },
+  const { mutate: handleClickUpdateStatus } = useMutation({
+    mutationFn: ProjectAPI.mutateReviewStatus,
+    onSuccess: (data) => {
+      queryClient.setQueryData(
+        ["fetchProjectStatus", { project_id: project.id }],
+        data,
+      );
+      queryClient.invalidateQueries({
+        queryKey: ["fetchProjectInfo", { project_id: project.id }],
+      });
+      queryClient.invalidateQueries({
+        queryKey: ["fetchProjects"],
+      });
+      setAnchorEl(null);
     },
-  );
+  });
 
   const handleClickDelete = () => {
     setAnchorEl(null);

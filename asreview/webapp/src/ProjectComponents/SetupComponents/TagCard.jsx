@@ -26,7 +26,7 @@ import { useContext } from "react";
 import { LoadingCardHeader } from "StyledComponents/LoadingCardheader";
 
 import { ProjectAPI } from "api";
-import { useMutation, useQuery, useQueryClient } from "react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { Add } from "@mui/icons-material";
 import BookmarksIcon from "@mui/icons-material/Bookmarks";
@@ -241,33 +241,35 @@ const MutateGroupDialog = ({ project_id, open, onClose, group = null }) => {
     },
   );
 
-  const { mutate: createTagGroup, error: createError } = useMutation(
-    ProjectAPI.createTagGroup,
-    {
-      mutationKey: ["createTagGroup"],
-      onSuccess: () => {
-        queryClient.invalidateQueries(["fetchTagGroups", { project_id }]);
-        closeDialog();
-      },
-      onError: (error) => {
-        console.error("An error occurred while saving the tag group:", error);
-      },
+  const { mutate: createTagGroup, error: createError } = useMutation({
+    mutationFn: ProjectAPI.createTagGroup,
+    mutationKey: ["createTagGroup"],
+    onSuccess: () => {
+      queryClient.invalidateQueries({
+        queryKey: ["fetchTagGroups", { project_id }],
+      });
+      closeDialog();
     },
-  );
 
-  const { mutate: mutateTagGroup, error: mutateError } = useMutation(
-    ProjectAPI.mutateTagGroup,
-    {
-      mutationKey: ["mutateTagGroup"],
-      onSuccess: () => {
-        queryClient.invalidateQueries(["fetchTagGroups", { project_id }]);
-        closeDialog();
-      },
-      onError: (error) => {
-        console.error("An error occurred while saving the tag group:", error);
-      },
+    onError: (error) => {
+      console.error("An error occurred while saving the tag group:", error);
     },
-  );
+  });
+
+  const { mutate: mutateTagGroup, error: mutateError } = useMutation({
+    mutationFn: ProjectAPI.mutateTagGroup,
+    mutationKey: ["mutateTagGroup"],
+    onSuccess: () => {
+      queryClient.invalidateQueries({
+        queryKey: ["fetchTagGroups", { project_id }],
+      });
+      closeDialog();
+    },
+
+    onError: (error) => {
+      console.error("An error occurred while saving the tag group:", error);
+    },
+  });
 
   const handleGroupLabelChange = (e) => {
     setState((prev) => ({
@@ -495,13 +497,11 @@ const TagCard = () => {
   const [dialogOpen, toggleDialogOpen] = useToggle();
   const [anchorEl, setAnchorEl] = React.useState(null);
 
-  const { data, isLoading } = useQuery(
-    ["fetchTagGroups", { project_id: project_id }],
-    ProjectAPI.fetchTagGroups,
-    {
-      refetchOnWindowFocus: false,
-    },
-  );
+  const { data, isLoading } = useQuery({
+    queryKey: ["fetchTagGroups", { project_id: project_id }],
+    queryFn: ProjectAPI.fetchTagGroups,
+    refetchOnWindowFocus: false,
+  });
 
   return (
     <Card>

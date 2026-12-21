@@ -21,7 +21,7 @@ import { useFormik } from "formik";
 import { passwordRequirements, passwordValidation } from "globals.js";
 import { useToggle } from "hooks/useToggle";
 import * as React from "react";
-import { useMutation, useQueryClient } from "react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import * as Yup from "yup";
 import { InlineErrorHandler } from ".";
@@ -75,14 +75,19 @@ const ResetPassword = () => {
     },
   });
 
-  const { mutate } = useMutation(AuthAPI.resetPassword, {
+  const { mutate } = useMutation({
+    mutationFn: AuthAPI.resetPassword,
     onMutate: () => {
-      queryClient.resetQueries("user");
+      queryClient.resetQueries({
+        queryKey: ["user"],
+      });
     },
+
     onSuccess: () => {
       formik.setValues(initialValues, false);
       navigate("/");
     },
+
     onError: (data) => {
       setErrorMessage(data.message);
       toggleNotification();

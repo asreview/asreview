@@ -21,7 +21,7 @@ import {
 import { useTheme } from "@mui/material/styles";
 import { ProjectAPI } from "api";
 import React from "react";
-import { useMutation, useQuery, useQueryClient } from "react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { StyledLightBulb } from "StyledComponents/StyledLightBulb";
 import StoppingReachedDialog from "../ReviewComponents/StoppingReachedDialog";
 
@@ -38,43 +38,40 @@ const StoppingSuggestion = ({ project_id }) => {
   const [showStoppingDialog, setShowStoppingDialog] = React.useState(false);
   const [tabValue, setTabValue] = React.useState(0);
 
-  const { data: projectData } = useQuery(
-    ["fetchData", { project_id }],
-    ProjectAPI.fetchData,
-    {
-      refetchOnWindowFocus: false,
-    },
-  );
+  const { data: projectData } = useQuery({
+    queryKey: ["fetchData", { project_id }],
+    queryFn: ProjectAPI.fetchData,
+    refetchOnWindowFocus: false,
+  });
 
-  const { data, isLoading } = useQuery(
-    ["fetchStopping", { project_id: project_id }],
-    ProjectAPI.fetchStopping,
-    {
-      refetchOnWindowFocus: false,
-      onSuccess: (data) => {
-        const hasThreshold = Boolean(data?.params?.n);
-        setIsThresholdSet(hasThreshold);
+  const { data, dataUpdatedAt, isLoading } = useQuery({
+    queryKey: ["fetchStopping", { project_id: project_id }],
+    queryFn: ProjectAPI.fetchStopping,
+    refetchOnWindowFocus: false,
+  });
 
-        if (hasThreshold) {
-          setStoppingRuleThreshold(data.params.n);
-        }
-      },
-    },
-  );
+  // Sync the threshold with the stopping rule each time it is fetched.
+  React.useEffect(() => {
+    if (!dataUpdatedAt) return;
+    const hasThreshold = Boolean(data?.params?.n);
+    setIsThresholdSet(hasThreshold);
 
-  const { mutate: updateStoppingRule } = useMutation(
-    ProjectAPI.mutateStopping,
-    {
-      onSuccess: (data) => {
-        queryClient.invalidateQueries([
-          "fetchStopping",
-          { project_id: project_id },
-        ]);
-        setIsThresholdSet(true);
-        handleCloseEdit();
-      },
+    if (hasThreshold) {
+      setStoppingRuleThreshold(data.params.n);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [dataUpdatedAt]);
+
+  const { mutate: updateStoppingRule } = useMutation({
+    mutationFn: ProjectAPI.mutateStopping,
+    onSuccess: (data) => {
+      queryClient.invalidateQueries({
+        queryKey: ["fetchStopping", { project_id: project_id }],
+      });
+      setIsThresholdSet(true);
+      handleCloseEdit();
     },
-  );
+  });
 
   React.useEffect(() => {
     if (data && data?.value && data?.params?.n) {

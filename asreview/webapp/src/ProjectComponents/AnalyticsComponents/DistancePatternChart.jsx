@@ -20,7 +20,7 @@ import { ProjectAPI } from "api";
 import { CardErrorHandler } from "Components";
 import { toJpeg, toPng, toSvg } from "html-to-image";
 import React from "react";
-import { useQuery } from "react-query";
+import { useQuery } from "@tanstack/react-query";
 import { StyledLightBulb } from "StyledComponents/StyledLightBulb";
 import { projectModes } from "globals.js";
 
@@ -30,17 +30,17 @@ const DistancePatternChart = ({ project_id, showLast = false, mode }) => {
   const chartRef = React.useRef(null);
   const theme = useTheme();
 
-  const { data, error, isError, isLoading } = useQuery(
-    ["fetchGenericData", { project_id }],
-    ProjectAPI.fetchGenericData,
-    { refetchOnWindowFocus: false },
-  );
+  const { data, error, isError, isLoading } = useQuery({
+    queryKey: ["fetchGenericData", { project_id }],
+    queryFn: ProjectAPI.fetchGenericData,
+    refetchOnWindowFocus: false,
+  });
 
-  const { data: stoppingData } = useQuery(
-    ["fetchStopping", { project_id }],
-    ProjectAPI.fetchStopping,
-    { refetchOnWindowFocus: false },
-  );
+  const { data: stoppingData } = useQuery({
+    queryKey: ["fetchStopping", { project_id }],
+    queryFn: ProjectAPI.fetchStopping,
+    refetchOnWindowFocus: false,
+  });
 
   const relevantPositions = data
     ? data.reduce(
@@ -322,7 +322,7 @@ const DistancePatternChart = ({ project_id, showLast = false, mode }) => {
         </Box>
 
         <CardErrorHandler
-          queryKey="fetchGenericData and fetchProgress"
+          queryKey={["fetchGenericData"]}
           error={error}
           isError={!!isError}
         />

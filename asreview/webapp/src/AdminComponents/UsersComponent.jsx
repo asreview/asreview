@@ -1,5 +1,5 @@
 import React from "react";
-import { useMutation, useQuery } from "react-query";
+import { useMutation, useQuery } from "@tanstack/react-query";
 
 import {
   Box,
@@ -71,7 +71,9 @@ const UsersComponent = () => {
     isError,
     error,
     refetch,
-  } = useQuery(["fetchUsers"], AdminAPI.fetchUsers, {
+  } = useQuery({
+    queryKey: ["fetchUsers"],
+    queryFn: AdminAPI.fetchUsers,
     refetchOnWindowFocus: false,
     retry: 2,
   });
@@ -151,83 +153,78 @@ const UsersComponent = () => {
   }, [searchTerm]);
 
   // Mutation for creating new users
-  const { mutate: createUser, isLoading: isCreatingUser } = useMutation(
-    AdminAPI.createUser,
-    {
-      onSuccess: () => {
-        refetch(); // Refresh the user list
-        setUserFormDialogOpen(false);
-        setSelectedUser(null);
-      },
-      onError: (error) => {
-        console.error("Failed to create user:", error);
-        // You could add a toast notification here
-      },
+  const { mutate: createUser, isPending: isCreatingUser } = useMutation({
+    mutationFn: AdminAPI.createUser,
+    onSuccess: () => {
+      refetch(); // Refresh the user list
+      setUserFormDialogOpen(false);
+      setSelectedUser(null);
     },
-  );
+
+    onError: (error) => {
+      console.error("Failed to create user:", error);
+      // You could add a toast notification here
+    },
+  });
 
   // Mutation for updating users
-  const { mutate: updateUser, isLoading: isUpdatingUser } = useMutation(
-    ({ userId, userData }) => AdminAPI.updateUser(userId, userData),
-    {
-      onSuccess: () => {
-        refetch(); // Refresh the user list
-        setUserFormDialogOpen(false);
-        setSelectedUser(null);
-      },
-      onError: (error) => {
-        console.error("Failed to update user:", error);
-        // You could add a toast notification here
-      },
+  const { mutate: updateUser, isPending: isUpdatingUser } = useMutation({
+    mutationFn: ({ userId, userData }) => AdminAPI.updateUser(userId, userData),
+    onSuccess: () => {
+      refetch(); // Refresh the user list
+      setUserFormDialogOpen(false);
+      setSelectedUser(null);
     },
-  );
+
+    onError: (error) => {
+      console.error("Failed to update user:", error);
+      // You could add a toast notification here
+    },
+  });
 
   // Mutation for deleting users
-  const { mutate: deleteUser, isLoading: isDeletingUser } = useMutation(
-    (userId) => AdminAPI.deleteUser(userId),
-    {
-      onSuccess: () => {
-        refetch(); // Refresh the user list
-        setDeleteDialogOpen(false);
-        setUserToDelete(null);
-      },
-      onError: (error) => {
-        console.error("Failed to delete user:", error);
-        // You could add a toast notification here
-      },
+  const { mutate: deleteUser, isPending: isDeletingUser } = useMutation({
+    mutationFn: (userId) => AdminAPI.deleteUser(userId),
+    onSuccess: () => {
+      refetch(); // Refresh the user list
+      setDeleteDialogOpen(false);
+      setUserToDelete(null);
     },
-  );
+
+    onError: (error) => {
+      console.error("Failed to delete user:", error);
+      // You could add a toast notification here
+    },
+  });
 
   // Mutation for batch deleting users
-  const { mutate: batchDeleteUsers, isLoading: isDeletingBatch } = useMutation(
-    (userIds) => AdminAPI.batchDeleteUsers(userIds),
-    {
-      onSuccess: () => {
-        refetch(); // Refresh the user list
-        setBatchDeleteDialogOpen(false);
-        setSelectedUsers([]);
-      },
-      onError: (error) => {
-        console.error("Failed to batch delete users:", error);
-        // You could add a toast notification here
-      },
+  const { mutate: batchDeleteUsers, isPending: isDeletingBatch } = useMutation({
+    mutationFn: (userIds) => AdminAPI.batchDeleteUsers(userIds),
+    onSuccess: () => {
+      refetch(); // Refresh the user list
+      setBatchDeleteDialogOpen(false);
+      setSelectedUsers([]);
     },
-  );
+
+    onError: (error) => {
+      console.error("Failed to batch delete users:", error);
+      // You could add a toast notification here
+    },
+  });
 
   // Mutation for bulk importing users
-  const { mutate: bulkImportUsers, isLoading: isImportingUsers } = useMutation(
-    (usersData) => AdminAPI.bulkImportUsers(usersData),
-    {
-      onSuccess: (data) => {
-        refetch(); // Refresh the user list
-        return data; // Return results to the dialog
-      },
-      onError: (error) => {
-        console.error("Failed to import users:", error);
-        throw error; // Propagate error to the dialog
-      },
+  const { mutate: bulkImportUsers, isPending: isImportingUsers } = useMutation({
+    mutationFn: (usersData) => AdminAPI.bulkImportUsers(usersData),
+    onSuccess: (data) => {
+      refetch(); // Refresh the user list
+      return data; // Return results to the dialog
     },
-  );
+
+    onError: (error) => {
+      console.error("Failed to import users:", error);
+      throw error; // Propagate error to the dialog
+    },
+  });
 
   const handleHelpPopoverOpen = (event) => {
     setAnchorElInfo(event.currentTarget);

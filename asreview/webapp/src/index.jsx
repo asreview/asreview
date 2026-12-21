@@ -7,7 +7,7 @@ import {
 import App from "App";
 import React from "react";
 import { createRoot } from "react-dom/client";
-import { QueryClient, QueryClientProvider } from "react-query";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter } from "react-router-dom";
 import { theme } from "constants/theme";
 import { ScrollToTop } from "Components";
@@ -22,7 +22,15 @@ import "@fontsource/kanit/700.css";
 
 import * as serviceWorker from "./serviceWorker";
 
-const queryClient = new QueryClient();
+// ASReview LAB often runs on localhost without a network connection. Like
+// react-query v3, always make the first request and only pause retries while
+// the browser is offline (TanStack Query skips requests when offline by default).
+const queryClient = new QueryClient({
+  defaultOptions: {
+    queries: { networkMode: "offlineFirst" },
+    mutations: { networkMode: "offlineFirst" },
+  },
+});
 
 function ASReviewApp() {
   let muiTheme = createTheme({

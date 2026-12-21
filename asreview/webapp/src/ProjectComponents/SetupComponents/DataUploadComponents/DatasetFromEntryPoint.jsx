@@ -1,5 +1,5 @@
 import React from "react";
-import { useMutation, useQuery } from "react-query";
+import { useMutation, useQuery } from "@tanstack/react-query";
 
 import {
   Box,
@@ -30,21 +30,24 @@ import { EntryPointDataset } from ".";
 import { StyledLightBulb } from "StyledComponents/StyledLightBulb";
 
 const DatasetFromEntryPoint = ({ subset, setSetupProjectId, mode }) => {
-  const { data } = useQuery(
-    ["fetchDatasets", { subset: subset }],
-    ProjectAPI.fetchDatasets,
-    { refetchOnWindowFocus: false },
-  );
+  const { data } = useQuery({
+    queryKey: ["fetchDatasets", { subset: subset }],
+    queryFn: ProjectAPI.fetchDatasets,
+    refetchOnWindowFocus: false,
+  });
 
-  const { isError, isLoading, mutate, reset } = useMutation(
-    ProjectAPI.createProject,
-    {
-      mutationKey: ["addDataset"],
-      onSuccess: (data) => {
-        setSetupProjectId(data.id);
-      },
+  const {
+    isError,
+    isPending: isLoading,
+    mutate,
+    reset,
+  } = useMutation({
+    mutationFn: ProjectAPI.createProject,
+    mutationKey: ["addDataset"],
+    onSuccess: (data) => {
+      setSetupProjectId(data.id);
     },
-  );
+  });
 
   const [selectedTab, setSelectedTab] = React.useState(0);
 

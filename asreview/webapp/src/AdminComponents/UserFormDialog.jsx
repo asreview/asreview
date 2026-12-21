@@ -1,5 +1,5 @@
 import React from "react";
-import { useQuery } from "react-query";
+import { useQuery } from "@tanstack/react-query";
 import * as Yup from "yup";
 
 import {
@@ -82,7 +82,9 @@ const UserFormDialog = ({
     isLoading: isLoadingUser,
     isError: isUserError,
     error: userError,
-  } = useQuery(["user", user?.id], () => AdminAPI.fetchUser(user.id), {
+  } = useQuery({
+    queryKey: ["user", user?.id],
+    queryFn: () => AdminAPI.fetchUser(user.id),
     enabled: isEditMode && open && !!user?.id,
     refetchOnWindowFocus: false,
   });

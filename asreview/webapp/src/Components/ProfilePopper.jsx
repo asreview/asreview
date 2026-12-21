@@ -19,7 +19,7 @@ import {
   Typography,
 } from "@mui/material";
 import * as React from "react";
-import { useMutation, useQuery, useQueryClient } from "react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "react-router-dom";
 
 import { TypographySubtitle1Medium } from "StyledComponents/StyledTypography";
@@ -32,7 +32,8 @@ import { InitialsAvatar } from "StyledComponents/InitialsAvatar";
 const SignOutItem = () => {
   const queryClient = useQueryClient();
 
-  const { mutate: handleSignOut } = useMutation(AuthAPI.signout, {
+  const { mutate: handleSignOut } = useMutation({
+    mutationFn: AuthAPI.signout,
     onSuccess: () => {
       queryClient.invalidateQueries();
       window.location.replace(window.postLogoutUrl);
@@ -58,12 +59,19 @@ const ProfilePopper = () => {
   const [anchorEl, setAnchorEl] = React.useState(null);
   const [open, setOpen] = React.useState(false);
 
-  const { data } = useQuery("user", AuthAPI.user, {
+  const { data, error, errorUpdatedAt } = useQuery({
+    queryKey: ["user"],
+    queryFn: AuthAPI.user,
     retry: false,
-    onError: (response) => {
-      response.code === 401 && navigate("/signin");
-    },
   });
+
+  // Go to the sign-in page when the session has expired.
+  React.useEffect(() => {
+    if (errorUpdatedAt && error?.code === 401) {
+      navigate("/signin");
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [errorUpdatedAt]);
 
   const handleClick = (event) => {
     setAnchorEl(event.currentTarget);

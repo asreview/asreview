@@ -16,12 +16,13 @@ import { ProjectCard } from "HomeComponents/DashboardComponents";
 import { Upload } from "ProjectComponents/SetupComponents";
 import { DashboardPageHeader } from ".";
 
-import { useMutation, useQuery, useQueryClient } from "react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 const ProjectsOverview = ({ mode }) => {
   const queryClient = useQueryClient();
 
-  const simulationOngoing = (data) => {
+  const simulationOngoing = (query) => {
+    const data = query.state.data;
     if (
       mode === projectModes.SIMULATION &&
       data?.result.some(
@@ -35,14 +36,12 @@ const ProjectsOverview = ({ mode }) => {
     return false;
   };
 
-  const { data, isError, error, refetch } = useQuery(
-    ["fetchProjects", { subset: mode }],
-    ProjectAPI.fetchProjects,
-    {
-      refetchInterval: simulationOngoing,
-      refetchIntervalInBackground: true,
-    },
-  );
+  const { data, isError, error, refetch } = useQuery({
+    queryKey: ["fetchProjects", { subset: mode }],
+    queryFn: ProjectAPI.fetchProjects,
+    refetchInterval: simulationOngoing,
+    refetchIntervalInBackground: true,
+  });
 
   const getStatus = (project) =>
     project.review?.status ?? project.reviews?.[0]?.status;
@@ -59,14 +58,20 @@ const ProjectsOverview = ({ mode }) => {
 
   const {
     mutate: upgradeProjects,
-    isLoading: isUpgradingProjects,
+    isPending: isUpgradingProjects,
     error: upgradeError,
-  } = useMutation(ProjectAPI.mutateUpgradeProjects, {
+  } = useMutation({
+    mutationFn: ProjectAPI.mutateUpgradeProjects,
     onSuccess: () => {
-      queryClient.invalidateQueries("fetchProjects");
+      queryClient.invalidateQueries({
+        queryKey: ["fetchProjects"],
+      });
     },
+
     onError: (error) => {
-      queryClient.invalidateQueries("fetchProjects");
+      queryClient.invalidateQueries({
+        queryKey: ["fetchProjects"],
+      });
     },
   });
 

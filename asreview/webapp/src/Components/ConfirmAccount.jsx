@@ -15,7 +15,7 @@ import AuthAPI from "api/AuthAPI";
 import { useFormik } from "formik";
 import { useToggle } from "hooks/useToggle";
 import * as React from "react";
-import { useMutation, useQueryClient } from "react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import * as Yup from "yup";
 import { InlineErrorHandler } from ".";
@@ -58,15 +58,20 @@ const ConfirmAccount = () => {
     },
   });
 
-  const { mutate } = useMutation(AuthAPI.confirmAccount, {
+  const { mutate } = useMutation({
+    mutationFn: AuthAPI.confirmAccount,
     onMutate: () => {
-      queryClient.resetQueries("user");
+      queryClient.resetQueries({
+        queryKey: ["user"],
+      });
     },
+
     onSuccess: () => {
       formik.setValues(initialValues, false);
       // if successful, than the user is signed in.
       navigate("/");
     },
+
     onError: (data) => {
       setErrorMessage(data.message);
       toggleNotification();

@@ -32,7 +32,7 @@ import {
   DatasetFromURI,
 } from "ProjectComponents/SetupComponents/DataUploadComponents";
 
-import { useQuery } from "react-query";
+import { useQuery } from "@tanstack/react-query";
 
 const Upload = ({ mode }) => {
   const theme = useTheme();
@@ -44,13 +44,18 @@ const Upload = ({ mode }) => {
   const [setupProjectId, setSetupProjectId] = React.useState(null);
   const [showNewFeatureBanner, setShowNewFeatureBanner] = React.useState(true);
 
-  useQuery(["fetchProjects", { subset: mode }], ProjectAPI.fetchProjects, {
-    onSuccess: (data) => {
-      if (data?.result.length === 0) {
-        setUploadSource("file");
-      }
-    },
+  const { data: projects, dataUpdatedAt: projectsUpdatedAt } = useQuery({
+    queryKey: ["fetchProjects", { subset: mode }],
+    queryFn: ProjectAPI.fetchProjects,
   });
+
+  // Open the file upload each time the projects turn out to be empty.
+  React.useEffect(() => {
+    if (projectsUpdatedAt && projects?.result.length === 0) {
+      setUploadSource("file");
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [projectsUpdatedAt]);
 
   const clickTab = (value) =>
     setUploadSource(value === uploadSource ? false : value);

@@ -213,7 +213,7 @@ export default function ProgressRecallChart({
   return (
     <Card sx={{ bgcolor: "transparent", position: "relative", mt: 2 }}>
       <CardErrorHandler
-        queryKey={"fetchGenericData"}
+        queryKey={["fetchGenericData"]}
         error={progressRecallQuery?.error}
         isError={!!progressRecallQuery?.isError}
       />

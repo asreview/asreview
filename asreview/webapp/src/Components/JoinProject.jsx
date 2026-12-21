@@ -12,7 +12,7 @@ import {
   Stack,
 } from "@mui/material";
 import { Groups, PersonOutline } from "@mui/icons-material";
-import { useMutation, useQuery } from "react-query";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import { TeamAPI } from "api";
 import { useAuth } from "hooks/useAuth";
 
@@ -26,16 +26,15 @@ const JoinProject = () => {
     data: previewData,
     isLoading: previewLoading,
     error: previewError,
-  } = useQuery(
-    ["previewInvitation", encoded_token],
-    () => TeamAPI.previewInvitation(encoded_token),
-    {
-      enabled: isAuthenticated && !isLoading,
-      retry: false,
-    },
-  );
+  } = useQuery({
+    queryKey: ["previewInvitation", encoded_token],
+    queryFn: () => TeamAPI.previewInvitation(encoded_token),
+    enabled: isAuthenticated && !isLoading,
+    retry: false,
+  });
 
-  const joinMutation = useMutation(() => TeamAPI.joinProject(encoded_token), {
+  const joinMutation = useMutation({
+    mutationFn: () => TeamAPI.joinProject(encoded_token),
     onSuccess: (response) => {
       // Navigate directly to the project
       const projectId = response.data.project_id;
@@ -43,6 +42,7 @@ const JoinProject = () => {
         navigate(`/reviews/${projectId}`);
       }
     },
+
     onError: (error) => {
       // Error handling happens in the UI
     },
@@ -229,12 +229,12 @@ const JoinProject = () => {
               fullWidth
               size="large"
               onClick={handleJoinProject}
-              disabled={joinMutation.isLoading}
+              disabled={joinMutation.isPending}
               startIcon={
-                joinMutation.isLoading ? <CircularProgress size={20} /> : null
+                joinMutation.isPending ? <CircularProgress size={20} /> : null
               }
             >
-              {joinMutation.isLoading ? "Joining..." : "Join Project"}
+              {joinMutation.isPending ? "Joining..." : "Join Project"}
             </Button>
           </CardContent>
         </Card>

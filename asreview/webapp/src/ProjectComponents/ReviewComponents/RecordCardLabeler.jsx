@@ -26,7 +26,7 @@ import {
 } from "@mui/material";
 import { alpha } from "@mui/material/styles";
 import React from "react";
-import { useMutation, useQueryClient } from "react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 
 import { useHotkeys } from "react-hotkeys-hook";
 
@@ -77,9 +77,16 @@ const NoteDialog = ({ project_id, record_id, open, onClose, note = null }) => {
     setNoteState(note);
   }, [note]);
 
-  const { isError, isLoading, mutate } = useMutation(ProjectAPI.mutateNote, {
+  const {
+    isError,
+    isPending: isLoading,
+    mutate,
+  } = useMutation({
+    mutationFn: ProjectAPI.mutateNote,
     onSuccess: () => {
-      queryClient.invalidateQueries(["fetchLabeledRecord", { project_id }]);
+      queryClient.invalidateQueries({
+        queryKey: ["fetchLabeledRecord", { project_id }],
+      });
 
       // Only update the review screen's record if this note belongs to it.
       const recordQueryKey = ["fetchRecord", { project_id }];
@@ -187,16 +194,20 @@ const TagsDialog = ({
     setLocalTagValues(copy);
   };
 
-  const { isError, isLoading, mutate } = useMutation(
-    ProjectAPI.mutateClassification,
-    {
-      onSuccess: () => {
-        queryClient.invalidateQueries(["fetchLabeledRecord", { project_id }]);
-        onSave(localTagValues);
-        onClose();
-      },
+  const {
+    isError,
+    isPending: isLoading,
+    mutate,
+  } = useMutation({
+    mutationFn: ProjectAPI.mutateClassification,
+    onSuccess: () => {
+      queryClient.invalidateQueries({
+        queryKey: ["fetchLabeledRecord", { project_id }],
+      });
+      onSave(localTagValues);
+      onClose();
     },
-  );
+  });
 
   return (
     <Dialog open={open} onClose={onClose} fullWidth>
@@ -290,16 +301,20 @@ const RecordCardLabeler = ({
     mergeTagValues(tagsForm, tagValues),
   );
 
-  const { error, isError, isLoading, mutate, isSuccess } = useMutation(
-    ProjectAPI.mutateClassification,
-    {
-      onSuccess: () => {
-        if (onDecisionClose) {
-          onDecisionClose();
-        }
-      },
+  const {
+    error,
+    isError,
+    isPending: isLoading,
+    mutate,
+    isSuccess,
+  } = useMutation({
+    mutationFn: ProjectAPI.mutateClassification,
+    onSuccess: () => {
+      if (onDecisionClose) {
+        onDecisionClose();
+      }
     },
-  );
+  });
 
   const handleTagValueChange = (isChecked, groupId, tagId) => {
     let groupI = tagValuesState.findIndex((group) => group.id === groupId);

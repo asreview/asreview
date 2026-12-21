@@ -1,5 +1,5 @@
 import React from "react";
-import { useMutation, useQueryClient } from "react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import {
   Alert,
   Button,
@@ -17,15 +17,21 @@ const ProjectRenameDialog = ({ open, onClose, projectTitle, project_id }) => {
   const queryClient = useQueryClient();
   const [newTitle, setNewTitle] = React.useState(projectTitle);
 
-  const { error, isError, isLoading, mutate, reset } = useMutation(
-    ProjectAPI.mutateInfo,
-    {
-      onSuccess: () => {
-        queryClient.invalidateQueries("fetchProjects");
-        onClose();
-      },
+  const {
+    error,
+    isError,
+    isPending: isLoading,
+    mutate,
+    reset,
+  } = useMutation({
+    mutationFn: ProjectAPI.mutateInfo,
+    onSuccess: () => {
+      queryClient.invalidateQueries({
+        queryKey: ["fetchProjects"],
+      });
+      onClose();
     },
-  );
+  });
 
   const onChangeTitle = (event) => {
     if (isError) {

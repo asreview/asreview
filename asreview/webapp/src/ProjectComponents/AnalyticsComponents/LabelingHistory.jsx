@@ -142,7 +142,7 @@ const LabelingHistory = ({ genericDataQuery, progressQuery }) => {
   return (
     <Box position="relative" width="100%" maxWidth={960}>
       <CardErrorHandler
-        queryKey={"fetchGenericData"}
+        queryKey={["fetchGenericData"]}
         error={genericDataQuery?.error}
         isError={!!genericDataQuery?.isError}
       />

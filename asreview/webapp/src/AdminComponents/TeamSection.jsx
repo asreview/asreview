@@ -1,5 +1,5 @@
 import React from "react";
-import { useMutation, useQueryClient } from "react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import {
   Box,
   Stack,
@@ -94,22 +94,26 @@ const TeamSection = ({
   });
 
   // Delete member mutation
-  const deleteMemberMutation = useMutation(
-    ({ projectId, userId }) =>
+  const deleteMemberMutation = useMutation({
+    mutationFn: ({ projectId, userId }) =>
       TeamAPI.deleteCollaboration({ projectId, userId }),
-    {
-      onSuccess: (data) => {
-        // Refresh project users data
-        queryClient.invalidateQueries(["fetchProjectUsers", projectId]);
-        queryClient.invalidateQueries(["fetchAdminProjects"]);
-        setDeleteConfirmDialog({ open: false, user: null });
-      },
-      onError: (error) => {
-        console.error("Failed to remove member:", error);
-        setDeleteConfirmDialog({ open: false, user: null });
-      },
+
+    onSuccess: (data) => {
+      // Refresh project users data
+      queryClient.invalidateQueries({
+        queryKey: ["fetchProjectUsers", projectId],
+      });
+      queryClient.invalidateQueries({
+        queryKey: ["fetchAdminProjects"],
+      });
+      setDeleteConfirmDialog({ open: false, user: null });
     },
-  );
+
+    onError: (error) => {
+      console.error("Failed to remove member:", error);
+      setDeleteConfirmDialog({ open: false, user: null });
+    },
+  });
 
   const handleDeleteUser = (user) => {
     setDeleteConfirmDialog({ open: true, user });
@@ -126,7 +130,7 @@ const TeamSection = ({
     setDeleteConfirmDialog({ open: false, user: null });
   };
 
-  const isDeleting = deleteMemberMutation.isLoading;
+  const isDeleting = deleteMemberMutation.isPending;
 
   // Memoize filtered users to prevent recalculation on each render
   const activeMembers = React.useMemo(() => {

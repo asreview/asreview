@@ -18,7 +18,7 @@ import {
   LinkOff,
 } from "@mui/icons-material";
 import * as React from "react";
-import { useMutation, useQuery, useQueryClient } from "react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import QRCode from "react-qr-code";
 import { TeamAPI } from "api";
 
@@ -28,42 +28,42 @@ const InvitationLink = ({ project_id, variant = "card" }) => {
   const queryClient = useQueryClient();
 
   // Fetch existing invitation link
-  const { data: linkData } = useQuery(
-    ["fetchInvitationLink", project_id],
-    TeamAPI.fetchInvitationLink,
-    {
-      refetchOnWindowFocus: false,
-    },
-  );
+  const { data: linkData } = useQuery({
+    queryKey: ["fetchInvitationLink", project_id],
+    queryFn: TeamAPI.fetchInvitationLink,
+    refetchOnWindowFocus: false,
+  });
 
   // Construct full URL from encoded token
   const invitationLink = linkData?.encoded_token
     ? `${window.location.origin}/join/${linkData.encoded_token}`
     : null;
 
-  const { mutate: generateLink, isLoading } = useMutation(
-    () => TeamAPI.generateInvitationLink(project_id),
-    {
-      onSuccess: () => {
-        queryClient.invalidateQueries(["fetchInvitationLink", project_id]);
-      },
-      onError: (error) => {
-        console.error("Failed to generate invitation link:", error);
-      },
+  const { mutate: generateLink, isPending: isLoading } = useMutation({
+    mutationFn: () => TeamAPI.generateInvitationLink(project_id),
+    onSuccess: () => {
+      queryClient.invalidateQueries({
+        queryKey: ["fetchInvitationLink", project_id],
+      });
     },
-  );
 
-  const { mutate: revokeLink, isLoading: isRevoking } = useMutation(
-    () => TeamAPI.revokeInvitationLink(project_id),
-    {
-      onSuccess: () => {
-        queryClient.invalidateQueries(["fetchInvitationLink", project_id]);
-      },
-      onError: (error) => {
-        console.error("Failed to revoke invitation link:", error);
-      },
+    onError: (error) => {
+      console.error("Failed to generate invitation link:", error);
     },
-  );
+  });
+
+  const { mutate: revokeLink, isPending: isRevoking } = useMutation({
+    mutationFn: () => TeamAPI.revokeInvitationLink(project_id),
+    onSuccess: () => {
+      queryClient.invalidateQueries({
+        queryKey: ["fetchInvitationLink", project_id],
+      });
+    },
+
+    onError: (error) => {
+      console.error("Failed to revoke invitation link:", error);
+    },
+  });
 
   const handleCopyLink = () => {
     if (invitationLink) {

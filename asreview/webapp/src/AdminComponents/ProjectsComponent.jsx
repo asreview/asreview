@@ -1,5 +1,5 @@
 import React from "react";
-import { useQuery, useMutation } from "react-query";
+import { useQuery, useMutation } from "@tanstack/react-query";
 
 import {
   Box,
@@ -51,19 +51,23 @@ const ProjectsComponent = () => {
     isError,
     error,
     refetch,
-  } = useQuery(["fetchAdminProjects"], AdminAPI.fetchProjects, {
+  } = useQuery({
+    queryKey: ["fetchAdminProjects"],
+    queryFn: AdminAPI.fetchProjects,
     refetchOnWindowFocus: false,
     retry: 2,
   });
 
   // Mutation for batch deleting projects
-  const { mutate: batchDeleteProjects, isLoading: isDeletingBatch } =
-    useMutation((projectIds) => AdminAPI.batchDeleteProjects(projectIds), {
+  const { mutate: batchDeleteProjects, isPending: isDeletingBatch } =
+    useMutation({
+      mutationFn: (projectIds) => AdminAPI.batchDeleteProjects(projectIds),
       onSuccess: () => {
         refetch(); // Refresh the project list
         setBatchDeleteDialogOpen(false);
         setSelectedProjects([]);
       },
+
       onError: (error) => {
         console.error("Failed to batch delete projects:", error);
       },

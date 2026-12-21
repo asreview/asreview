@@ -19,7 +19,7 @@ import {
   Box,
 } from "@mui/material";
 import { Visibility, VisibilityOff } from "@mui/icons-material";
-import { useMutation } from "react-query";
+import { useMutation } from "@tanstack/react-query";
 import { useNavigate } from "react-router-dom";
 import ReactMarkdown from "react-markdown";
 
@@ -80,7 +80,13 @@ const SignUpForm = () => {
     validationSchema: getSignupSchema(),
   });
 
-  const { error, isError, mutate, isLoading } = useMutation(BaseAPI.signup, {
+  const {
+    error,
+    isError,
+    mutate,
+    isPending: isLoading,
+  } = useMutation({
+    mutationFn: BaseAPI.signup,
     onSuccess: (data, variables) => {
       formik.setValues(initialValues, false);
       // if (typeof showNotification === "function") {

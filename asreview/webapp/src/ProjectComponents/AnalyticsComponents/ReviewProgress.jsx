@@ -15,7 +15,7 @@ import {
 } from "@mui/material";
 import { useTheme } from "@mui/material/styles";
 import { ProjectAPI } from "api";
-import { useQuery } from "react-query";
+import { useQuery } from "@tanstack/react-query";
 import { PieChart } from "@mui/x-charts/PieChart";
 import { StyledLightBulb } from "StyledComponents/StyledLightBulb";
 
@@ -32,23 +32,25 @@ export default function ReviewProgress({ project_id }) {
     setAnchorEl(null);
   };
 
-  const progressQuery = useQuery(
-    ["fetchProgress", { project_id }],
-    ({ queryKey }) =>
+  const progressQuery = useQuery({
+    queryKey: ["fetchProgress", { project_id }],
+    queryFn: ({ queryKey }) =>
       ProjectAPI.fetchProgress({
         queryKey,
       }),
-    { refetchOnWindowFocus: false },
-  );
 
-  const genericDataQuery = useQuery(
-    ["fetchGenericData", { project_id }],
-    ({ queryKey }) =>
+    refetchOnWindowFocus: false,
+  });
+
+  const genericDataQuery = useQuery({
+    queryKey: ["fetchGenericData", { project_id }],
+    queryFn: ({ queryKey }) =>
       ProjectAPI.fetchGenericData({
         queryKey,
       }),
-    { refetchOnWindowFocus: false },
-  );
+
+    refetchOnWindowFocus: false,
+  });
 
   const data = progressQuery.data;
   const isLoading = progressQuery.isLoading || genericDataQuery.isLoading;

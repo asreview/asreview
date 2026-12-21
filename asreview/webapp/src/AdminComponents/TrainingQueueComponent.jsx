@@ -40,7 +40,7 @@ import {
   ExpandMore as ExpandMoreIcon,
   Help as HelpIcon,
 } from "@mui/icons-material";
-import { useQuery, useMutation, useQueryClient } from "react-query";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { AdminAPI } from "api";
 
 const ResetQueueConfirmDialog = ({ open, onClose, onConfirm, isLoading }) => (
@@ -96,7 +96,7 @@ const ResetQueueButton = ({ resetQueueMutation }) => {
           color="error"
           startIcon={<ClearAllIcon />}
           onClick={() => setConfirmOpen(true)}
-          disabled={resetQueueMutation.isLoading}
+          disabled={resetQueueMutation.isPending}
         >
           Reset Queue
         </Button>
@@ -106,7 +106,7 @@ const ResetQueueButton = ({ resetQueueMutation }) => {
         open={confirmOpen}
         onClose={() => setConfirmOpen(false)}
         onConfirm={handleConfirm}
-        isLoading={resetQueueMutation.isLoading}
+        isLoading={resetQueueMutation.isPending}
       />
     </>
   );
@@ -215,21 +215,29 @@ const TrainingQueueComponent = () => {
     isLoading,
     error,
     refetch,
-  } = useQuery("trainingQueueStatus", () => AdminAPI.getTaskQueueStatus(), {
-    refetchInterval: 60000, // Auto-refresh every minute
+  } = useQuery({
+    queryKey: ["trainingQueueStatus"],
+    queryFn: () => AdminAPI.getTaskQueueStatus(),
+    // Auto-refresh every minute
+    refetchInterval: 60000,
+
     refetchOnWindowFocus: true,
   });
 
   // Mutation for resetting the training queue
-  const resetQueueMutation = useMutation(() => AdminAPI.resetTaskQueue(), {
+  const resetQueueMutation = useMutation({
+    mutationFn: () => AdminAPI.resetTaskQueue(),
     onSuccess: (data) => {
-      queryClient.invalidateQueries("trainingQueueStatus");
+      queryClient.invalidateQueries({
+        queryKey: ["trainingQueueStatus"],
+      });
 
       // Hide the success Alert after 5 seconds
       setTimeout(() => {
         resetQueueMutation.reset();
       }, 5000);
     },
+
     onError: (error) => {
       console.log("Reset queue error:", error);
     },
