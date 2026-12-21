@@ -6,11 +6,13 @@ on:
   pull_request:
     paths:
       - "Dockerfile"
+      - ".dockerignore"
       - ".github/workflows/docker.yml"
 
 jobs:
   docker:
-    if: ${{ (!github.event.release.prerelease) && (github.event_name != 'pull_request')}}
+    # Pull requests only build and test the image; prereleases are not published
+    if: ${{ github.event_name == 'pull_request' || !github.event.release.prerelease }}
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -46,11 +48,12 @@ jobs:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
-      - name: Build and, if it is not a pull request, push to Docker Hub
+      - name: Build and push to the GitHub registry
+        if: github.event_name != 'pull_request'
         uses: docker/build-push-action@v7
         with:
           context: .
           platforms: linux/amd64,linux/arm64
-          push: ${{ github.event_name != 'pull_request' }}
+          push: true
           tags: ${{ steps.meta.outputs.tags }},ghcr.io/asreview/asreview:latest
           labels: ${{ steps.meta.outputs.labels }}
