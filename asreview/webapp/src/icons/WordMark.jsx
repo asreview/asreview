@@ -1,5 +1,3 @@
-import * as React from "react";
-
 import { useTheme } from "@mui/material";
 
 export const WordMark = (props) => {

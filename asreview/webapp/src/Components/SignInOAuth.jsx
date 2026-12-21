@@ -46,7 +46,7 @@ const SignInOAuth = ({ oAuthData }) => {
     AuthAPI.oAuthCallback(payload)
       .then((data) => {
         if (data.logged_in) {
-          if (Boolean(data?.account_created)) {
+          if (data?.account_created) {
             navigate("/profile?first_time=true");
           } else {
             navigate("/reviews");
@@ -123,7 +123,7 @@ const SignInOAuth = ({ oAuthData }) => {
             <OauthPopup
               url={generateOAuthUrl(config)}
               onCode={(code) => handleSignin(code, provider)}
-              onClose={(data) => true}
+              onClose={() => true}
               key={provider}
               width={POPUP_WIDTH}
               height={POPUP_HEIGHT}

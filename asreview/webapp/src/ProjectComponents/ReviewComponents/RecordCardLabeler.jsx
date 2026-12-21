@@ -581,11 +581,6 @@ const RecordCardLabeler = ({
                   onClick={toggleShowNotesDialog}
                   aria-label="add note"
                   disabled={isLoading || isSuccess}
-                  sx={(theme) => ({
-                    // color: theme.palette.getContrastText(
-                    //   theme.palette.secondary.dark,
-                    // ),
-                  })}
                 >
                   <NoteAltOutlinedIcon />
                 </IconButton>

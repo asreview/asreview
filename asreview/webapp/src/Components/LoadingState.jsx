@@ -1,4 +1,3 @@
-import React from "react";
 import { Box, Stack, Typography, CircularProgress } from "@mui/material";
 
 const LoadingState = ({

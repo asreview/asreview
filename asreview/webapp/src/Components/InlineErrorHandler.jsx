@@ -1,4 +1,3 @@
-import * as React from "react";
 import { Link, Stack, Typography } from "@mui/material";
 import { Warning } from "@mui/icons-material";
 

@@ -1,5 +1,4 @@
 import { Box, Stack, TextField } from "@mui/material";
-import * as React from "react";
 
 const OTPFormField = ({ otp, onOtpChange, setFieldValue, setFieldTouched }) => {
   const handleOtpChange = (index, value) => {

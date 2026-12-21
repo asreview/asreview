@@ -12,7 +12,7 @@ import { useNavigate } from "react-router-dom";
 
 import AuthAPI from "api/AuthAPI";
 
-const ForgotPassword = ({ showNotification }) => {
+const ForgotPassword = () => {
   const navigate = useNavigate();
   const [email, setEmail] = React.useState("");
 

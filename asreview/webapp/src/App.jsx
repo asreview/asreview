@@ -49,10 +49,7 @@ const App = () => {
               path="admin"
               element={<PageWithDrawer navComponent={LandingDrawerItems} />}
             >
-              <Route
-                index
-                element={<Overview key={"admin"} mobileScreen={mobileScreen} />}
-              />
+              <Route index element={<Overview key={"admin"} />} />
             </Route>
           )}
 

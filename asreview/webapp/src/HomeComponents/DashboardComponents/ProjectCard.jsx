@@ -118,16 +118,16 @@ const ProjectCard = ({ project, mode, showSimulatingSpinner = true }) => {
 
   return (
     <Card
-      sx={(theme) => ({
+      sx={{
         width: "100%",
         p: 3,
-      })}
+      }}
       elevation={0}
     >
       <Grid container spacing={3} columns={14} alignItems={"center"}>
         <Grid size="grow">
           <ButtonBase
-            onClick={(e) => openProject()}
+            onClick={() => openProject()}
             sx={{
               width: "100%",
               display: "flex",
@@ -175,7 +175,7 @@ const ProjectCard = ({ project, mode, showSimulatingSpinner = true }) => {
         <Grid size={"auto"}>
           {review?.status === projectStatuses.SETUP && (
             <ButtonBase
-              onClick={(e) => openProject()}
+              onClick={() => openProject()}
               sx={{ borderRadius: "16px", mr: 1 }}
             >
               <Chip

@@ -98,7 +98,7 @@ const LabeledRecord = ({ project_id, label, filterQuery, mode = "oracle" }) => {
             <Box sx={{ display: "flex", justifyContent: "center" }}>
               <InView
                 as="div"
-                onChange={(inView, entry) => {
+                onChange={(inView) => {
                   if (inView && hasNextPage && !isFetchingNextPage) {
                     fetchNextPage();
                   }

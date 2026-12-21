@@ -68,7 +68,7 @@ const ProjectsOverview = ({ mode }) => {
       });
     },
 
-    onError: (error) => {
+    onError: () => {
       queryClient.invalidateQueries({
         queryKey: ["fetchProjects"],
       });

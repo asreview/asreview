@@ -64,7 +64,7 @@ const StoppingSuggestion = ({ project_id }) => {
 
   const { mutate: updateStoppingRule } = useMutation({
     mutationFn: ProjectAPI.mutateStopping,
-    onSuccess: (data) => {
+    onSuccess: () => {
       queryClient.invalidateQueries({
         queryKey: ["fetchStopping", { project_id: project_id }],
       });

@@ -7,7 +7,7 @@ import { ProjectAPI } from "api";
 import { InlineErrorHandler } from "Components";
 import { StyledInputSearch } from "StyledComponents/StyledInputSearch";
 
-const DatasetFromSearch = ({ mode, setDataset }) => {
+const DatasetFromSearch = ({ setDataset }) => {
   // const [localURI, setURI] = React.useState("");
 
   const { error, isError } = useMutation({

@@ -1,4 +1,3 @@
-import * as React from "react";
 import {
   EmailShareButton,
   FacebookShareButton,
@@ -9,9 +8,9 @@ import {
 import { styled } from "@mui/material/styles";
 import { asreviewURL } from "globals.js";
 
-const Root = styled("div")(({ theme }) => ({
+const Root = styled("div")({
   display: "none",
-}));
+});
 
 const hashtag = "SystematicReview";
 

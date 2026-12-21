@@ -206,6 +206,129 @@ const ProjectTable = ({ title, description, projects, type }) => (
   </Paper>
 );
 
+const TroubleshootingSection = () => (
+  <Alert severity="warning" sx={{ mt: 3 }}>
+    <Stack direction="row" alignItems="center" spacing={1} sx={{ mb: 2 }}>
+      <Typography variant="h6">Task Manager Issues Detected</Typography>
+    </Stack>
+
+    <Typography variant="body2" sx={{ mb: 2 }}>
+      <em>
+        When the Task Manager encounters issues, try resetting the training
+        queue first using the "Reset Queue" button above. If that doesn't
+        resolve the problem, restart the Task Manager process (see
+        Troubleshooting Guide below).
+      </em>
+    </Typography>
+
+    <Accordion>
+      <AccordionSummary expandIcon={<ExpandMoreIcon />}>
+        <Stack direction="row" alignItems="center" spacing={1}>
+          <HelpIcon />
+          <Typography>Troubleshooting Guide</Typography>
+        </Stack>
+      </AccordionSummary>
+      <AccordionDetails>
+        <Typography variant="h6" gutterBottom>
+          Restart Task Manager
+        </Typography>
+        <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
+          The Task Manager runs as a separate process. Choose the method that
+          matches your deployment:
+        </Typography>
+
+        <Box sx={{ mb: 3 }}>
+          <Typography variant="subtitle1" sx={{ fontWeight: "bold", mb: 1 }}>
+            Development / Manual Installation
+          </Typography>
+          <Paper sx={{ p: 2, bgcolor: "grey.50" }}>
+            <Typography variant="body2" sx={{ fontFamily: "monospace" }}>
+              # Stop the current task manager (Ctrl+C if running in terminal)
+              <br />
+              # Then restart it:
+              <br />$ asreview task-manager
+            </Typography>
+          </Paper>
+        </Box>
+
+        <Box sx={{ mb: 3 }}>
+          <Typography variant="subtitle1" sx={{ fontWeight: "bold", mb: 1 }}>
+            Docker Deployment
+          </Typography>
+          <Paper sx={{ p: 2, bgcolor: "grey.50" }}>
+            <Typography variant="body2" sx={{ fontFamily: "monospace" }}>
+              # Restart the container that starts asreview lab:
+              <br />
+              $ docker restart asreview
+              <br />
+              <br />
+              # Or if using docker-compose:
+              <br />
+              $ docker compose restart asreview
+              <br />
+              <br />
+              # and with rebuilding the asreview image:
+              <br />$ docker compose up -d --build asreview
+            </Typography>
+          </Paper>
+        </Box>
+
+        <Divider sx={{ my: 2 }} />
+
+        <Typography variant="h6" gutterBottom>
+          Before Restarting Task Manager
+        </Typography>
+        <List dense>
+          <ListItem>
+            <ListItemText
+              primary="Try 'Reset Queue' first (less disruptive)"
+              secondary="Use the Reset Queue button above - this often resolves stuck tasks without a full restart"
+            />
+          </ListItem>
+          <ListItem>
+            <ListItemText
+              primary="Check system resources (CPU, memory, disk space)"
+              secondary="High resource usage might indicate underlying issues"
+            />
+          </ListItem>
+          <ListItem>
+            <ListItemText
+              primary="Review Task Manager logs for error messages"
+              secondary="Look for connection errors, database issues, or memory problems"
+            />
+          </ListItem>
+        </List>
+
+        <Divider sx={{ my: 2 }} />
+
+        <Typography variant="h6" gutterBottom>
+          After Restarting
+        </Typography>
+        <List dense>
+          <ListItem>
+            <ListItemText
+              primary="Wait 10-15 seconds, then refresh this page"
+              secondary="Allow time for the Task Manager to fully initialize"
+            />
+          </ListItem>
+          <ListItem>
+            <ListItemText
+              primary="Check that the status shows 'Online'"
+              secondary="If still offline, check logs for startup errors"
+            />
+          </ListItem>
+          <ListItem>
+            <ListItemText
+              primary="Verify that queued tasks resume processing"
+              secondary="New training requests should be processed normally"
+            />
+          </ListItem>
+        </List>
+      </AccordionDetails>
+    </Accordion>
+  </Alert>
+);
+
 const TrainingQueueComponent = () => {
   const queryClient = useQueryClient();
 
@@ -227,7 +350,7 @@ const TrainingQueueComponent = () => {
   // Mutation for resetting the training queue
   const resetQueueMutation = useMutation({
     mutationFn: () => AdminAPI.resetTaskQueue(),
-    onSuccess: (data) => {
+    onSuccess: () => {
       queryClient.invalidateQueries({
         queryKey: ["trainingQueueStatus"],
       });
@@ -296,129 +419,6 @@ const TrainingQueueComponent = () => {
 
     return false;
   };
-
-  const TroubleshootingSection = () => (
-    <Alert severity="warning" sx={{ mt: 3 }}>
-      <Stack direction="row" alignItems="center" spacing={1} sx={{ mb: 2 }}>
-        <Typography variant="h6">Task Manager Issues Detected</Typography>
-      </Stack>
-
-      <Typography variant="body2" sx={{ mb: 2 }}>
-        <em>
-          When the Task Manager encounters issues, try resetting the training
-          queue first using the "Reset Queue" button above. If that doesn't
-          resolve the problem, restart the Task Manager process (see
-          Troubleshooting Guide below).
-        </em>
-      </Typography>
-
-      <Accordion>
-        <AccordionSummary expandIcon={<ExpandMoreIcon />}>
-          <Stack direction="row" alignItems="center" spacing={1}>
-            <HelpIcon />
-            <Typography>Troubleshooting Guide</Typography>
-          </Stack>
-        </AccordionSummary>
-        <AccordionDetails>
-          <Typography variant="h6" gutterBottom>
-            Restart Task Manager
-          </Typography>
-          <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
-            The Task Manager runs as a separate process. Choose the method that
-            matches your deployment:
-          </Typography>
-
-          <Box sx={{ mb: 3 }}>
-            <Typography variant="subtitle1" sx={{ fontWeight: "bold", mb: 1 }}>
-              Development / Manual Installation
-            </Typography>
-            <Paper sx={{ p: 2, bgcolor: "grey.50" }}>
-              <Typography variant="body2" sx={{ fontFamily: "monospace" }}>
-                # Stop the current task manager (Ctrl+C if running in terminal)
-                <br />
-                # Then restart it:
-                <br />$ asreview task-manager
-              </Typography>
-            </Paper>
-          </Box>
-
-          <Box sx={{ mb: 3 }}>
-            <Typography variant="subtitle1" sx={{ fontWeight: "bold", mb: 1 }}>
-              Docker Deployment
-            </Typography>
-            <Paper sx={{ p: 2, bgcolor: "grey.50" }}>
-              <Typography variant="body2" sx={{ fontFamily: "monospace" }}>
-                # Restart the container that starts asreview lab:
-                <br />
-                $ docker restart asreview
-                <br />
-                <br />
-                # Or if using docker-compose:
-                <br />
-                $ docker compose restart asreview
-                <br />
-                <br />
-                # and with rebuilding the asreview image:
-                <br />$ docker compose up -d --build asreview
-              </Typography>
-            </Paper>
-          </Box>
-
-          <Divider sx={{ my: 2 }} />
-
-          <Typography variant="h6" gutterBottom>
-            Before Restarting Task Manager
-          </Typography>
-          <List dense>
-            <ListItem>
-              <ListItemText
-                primary="Try 'Reset Queue' first (less disruptive)"
-                secondary="Use the Reset Queue button above - this often resolves stuck tasks without a full restart"
-              />
-            </ListItem>
-            <ListItem>
-              <ListItemText
-                primary="Check system resources (CPU, memory, disk space)"
-                secondary="High resource usage might indicate underlying issues"
-              />
-            </ListItem>
-            <ListItem>
-              <ListItemText
-                primary="Review Task Manager logs for error messages"
-                secondary="Look for connection errors, database issues, or memory problems"
-              />
-            </ListItem>
-          </List>
-
-          <Divider sx={{ my: 2 }} />
-
-          <Typography variant="h6" gutterBottom>
-            After Restarting
-          </Typography>
-          <List dense>
-            <ListItem>
-              <ListItemText
-                primary="Wait 10-15 seconds, then refresh this page"
-                secondary="Allow time for the Task Manager to fully initialize"
-              />
-            </ListItem>
-            <ListItem>
-              <ListItemText
-                primary="Check that the status shows 'Online'"
-                secondary="If still offline, check logs for startup errors"
-              />
-            </ListItem>
-            <ListItem>
-              <ListItemText
-                primary="Verify that queued tasks resume processing"
-                secondary="New training requests should be processed normally"
-              />
-            </ListItem>
-          </List>
-        </AccordionDetails>
-      </Accordion>
-    </Alert>
-  );
 
   if (error) {
     return (

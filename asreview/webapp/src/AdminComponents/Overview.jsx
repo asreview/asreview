@@ -43,7 +43,7 @@ const AdminPageHeader = () => {
   );
 };
 
-const Overview = ({ mobileScreen }) => {
+const Overview = () => {
   const smallScreen = useMediaQuery((theme) => theme.breakpoints.down("sm"));
   const [activeTab, setActiveTab] = React.useState("users");
 

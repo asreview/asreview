@@ -54,7 +54,7 @@ const SignupSchema = Yup.object().shape({
     }),
 });
 
-const ProfilePage = (props) => {
+const ProfilePage = () => {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
 

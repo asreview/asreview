@@ -85,7 +85,7 @@ const ModelComponentSelect = ({
   </FormControl>
 );
 
-const ModelCard = ({ mode = null, trainNewModel = false, editable = true }) => {
+const ModelCard = ({ mode = null, editable = true }) => {
   const project_id = useContext(ProjectContext);
   const queryClient = useQueryClient();
   const [anchorEl, setAnchorEl] = useState(null);
@@ -120,7 +120,7 @@ const ModelCard = ({ mode = null, trainNewModel = false, editable = true }) => {
       );
 
       const newModelName = data.name;
-      let snackbarMsg = "";
+      let snackbarMsg;
 
       if (newModelName === "custom") {
         if (variables.isSwitchingToCustom) {
@@ -516,7 +516,7 @@ const ModelCard = ({ mode = null, trainNewModel = false, editable = true }) => {
         }}
       >
         <Box
-          sx={(theme) => ({
+          sx={{
             p: 3,
             maxHeight: "80vh",
             overflow: "auto",
@@ -537,7 +537,7 @@ const ModelCard = ({ mode = null, trainNewModel = false, editable = true }) => {
             },
             scrollbarWidth: "thin",
             scrollbarColor: (theme) => `${theme.palette.grey[300]} transparent`,
-          })}
+          }}
         >
           <Stack spacing={3}>
             <Box>

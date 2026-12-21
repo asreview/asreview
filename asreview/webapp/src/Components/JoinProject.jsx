@@ -43,7 +43,7 @@ const JoinProject = () => {
       }
     },
 
-    onError: (error) => {
+    onError: () => {
       // Error handling happens in the UI
     },
   });

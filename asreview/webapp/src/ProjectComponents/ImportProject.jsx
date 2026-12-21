@@ -163,7 +163,7 @@ const ImportProjectCard = ({
   );
 };
 
-const ImportProject = ({ ...buttonProps }) => {
+const ImportProject = () => {
   const queryClient = useQueryClient();
   const navigate = useNavigate();
 

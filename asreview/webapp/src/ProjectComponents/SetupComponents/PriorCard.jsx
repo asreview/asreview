@@ -203,7 +203,7 @@ const PriorCard = ({ mode = projectModes.ORACLE, editable = true }) => {
         }}
       >
         <Box
-          sx={(theme) => ({
+          sx={{
             p: 3,
             maxHeight: "80vh",
             overflow: "auto",
@@ -224,7 +224,7 @@ const PriorCard = ({ mode = projectModes.ORACLE, editable = true }) => {
             },
             scrollbarWidth: "thin",
             scrollbarColor: (theme) => `${theme.palette.grey[300]} transparent`,
-          })}
+          }}
         >
           <Stack spacing={3}>
             <Box>

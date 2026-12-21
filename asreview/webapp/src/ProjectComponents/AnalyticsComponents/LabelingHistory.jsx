@@ -30,7 +30,7 @@ const sortPerChunk = (decisions, chunkSize) => {
   return sorted;
 };
 
-const LoadingSkeleton = ({ chunkSize = 30 }) => {
+const LoadingSkeleton = () => {
   const defaultItemsToShow = 420;
 
   return (
@@ -101,7 +101,7 @@ const LabelingHistory = ({ genericDataQuery, progressQuery }) => {
   }
 
   if (genericDataQuery.isLoading || progressQuery.isLoading) {
-    return <LoadingSkeleton chunkSize={chunkSize} />;
+    return <LoadingSkeleton />;
   }
 
   const totalPapers = progressQuery?.data?.n_records_no_priors || 0;

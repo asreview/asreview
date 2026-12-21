@@ -98,7 +98,7 @@ const TeamSection = ({
     mutationFn: ({ projectId, userId }) =>
       TeamAPI.deleteCollaboration({ projectId, userId }),
 
-    onSuccess: (data) => {
+    onSuccess: () => {
       // Refresh project users data
       queryClient.invalidateQueries({
         queryKey: ["fetchProjectUsers", projectId],

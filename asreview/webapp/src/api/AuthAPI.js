@@ -93,7 +93,7 @@ class AuthAPI {
     });
   }
 
-  static signout(variables) {
+  static signout() {
     const url = auth_url + `signout`;
     return new Promise((resolve, reject) => {
       axios({
