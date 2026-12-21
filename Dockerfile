@@ -1,5 +1,5 @@
 # Build the frontend with a supported Node.js release, from the lockfile
-FROM node:24-slim AS frontend
+FROM node:25-slim AS frontend
 WORKDIR /app/asreview/webapp
 
 COPY asreview/webapp/package.json asreview/webapp/package-lock.json ./
