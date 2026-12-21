@@ -48,7 +48,7 @@
     "happy-dom": "^21.0.4",
     "husky": "^9.1.5",
     "lint-staged": "^15.5.2",
-    "prettier": "3.3.3",
+    "prettier": "3.10.3",
     "vite": "^8.4.5",
     "vitest": "^5.1.2"
   },
