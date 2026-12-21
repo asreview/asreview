@@ -8,3 +8,7 @@ project_folder
 asreview/webapp/tests/integration_tests/docker-compose.yml
 asreview/webapp/tests/integration_tests/.env
 asreview/webapp/tests/integration_tests/run_tests.sh
+asreview/webapp/node_modules
+asreview/webapp/build
+synergy_cache.sqlite
+asreview/webapp/tests/asreview-project-file-archive

@@ -6,25 +6,27 @@ on:
   pull_request:
     paths:
       - "Dockerfile"
+      - ".dockerignore"
       - ".github/workflows/docker.yml"
 
 jobs:
   docker:
-    if: ${{ (!github.event.release.prerelease) && (github.event_name != 'pull_request')}}
+    # Pull requests only build and test the image; prereleases are not published
+    if: ${{ github.event_name == 'pull_request' || !github.event.release.prerelease }}
     runs-on: ubuntu-latest
     permissions:
       contents: read
       packages: write
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
       - name: Set up QEMU
-        uses: docker/setup-qemu-action@v2
+        uses: docker/setup-qemu-action@v4
       - name: Set up Docker Buildx
-        uses: docker/setup-buildx-action@v2
+        uses: docker/setup-buildx-action@v4
 
       - name: Build the image for testing
-        uses: docker/build-push-action@v4
+        uses: docker/build-push-action@v7
         with:
           context: .
           load: true
@@ -36,21 +38,22 @@ jobs:
       - name: Docker meta
         id: meta
         if: github.event_name != 'pull_request'
-        uses: docker/metadata-action@v4
+        uses: docker/metadata-action@v6
         with:
           images: ghcr.io/asreview/asreview
       - name: Login to GitHub registry
         if: github.event_name != 'pull_request'
-        uses: docker/login-action@v2
+        uses: docker/login-action@v4
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
-      - name: Build and, if it is not a pull request, push to Docker Hub
-        uses: docker/build-push-action@v4
+      - name: Build and push to the GitHub registry
+        if: github.event_name != 'pull_request'
+        uses: docker/build-push-action@v7
         with:
           context: .
           platforms: linux/amd64,linux/arm64
-          push: ${{ github.event_name != 'pull_request' }}
+          push: true
           tags: ${{ steps.meta.outputs.tags }},ghcr.io/asreview/asreview:latest
           labels: ${{ steps.meta.outputs.labels }}

@@ -128,9 +128,21 @@ REACT_APP_API_URL=http://localhost:5010 npm start
 
 Alternative is to add this `REACT_APP_API_URL` to the `.env.development` file in the
 `/asreview/webapp` folder. Override this config file with a local version
-(e.g. `/asreview/webapp/.env.development.local`). More information https://create-react-app.dev/docs/adding-custom-environment-variables/#adding-development-environment-variables-in-env.
+(e.g. `/asreview/webapp/.env.development.local`). The front end is built with
+[Vite](https://vite.dev/), which reads these files as described in
+https://vite.dev/guide/env-and-mode. Vite is configured to expose variables with
+the `REACT_APP_` prefix.
 
 ## Testing
+
+### Front end
+
+The React application is tested with [Vitest](https://vitest.dev/). Run the
+tests from the `asreview/webapp` folder with
+
+```sh
+npm test
+```
 
 ### Git Submodules
 
@@ -157,14 +169,17 @@ ruff check .
 ruff format .
 ```
 
-For the React application, Prettier is used to format the files.
-Install prettier by following the instructions at https://prettier.io/docs/en/install.html.
+For the React application, Prettier is used to format the files and ESLint
+to lint them. Both are installed with `npm install` in the `asreview/webapp`
+folder. Run them from that folder with
 
-Run the formatter with
-
-```
+```sh
 npx prettier --write .
+npm run lint
 ```
+
+The git hook installed by `npm install` runs Prettier and ESLint on the
+staged files of the React application.
 
 There is also a `pre-commit` available to handle linting and formatting.
 

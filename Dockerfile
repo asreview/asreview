@@ -1,28 +1,37 @@
-# First stage
-FROM python:3.11-slim AS builder
+# Build the frontend with a supported Node.js release, from the lockfile
+FROM node:24-slim AS frontend
+WORKDIR /app/asreview/webapp
+
+COPY asreview/webapp/package.json asreview/webapp/package-lock.json ./
+RUN npm ci --ignore-scripts
+COPY asreview/webapp/ ./
+RUN npm run build
+
+# Build asreview and its server dependencies
+FROM python:3.15-slim AS builder
 WORKDIR /app
 
-# Copy and build asreview
-COPY . /app
+# git provides the version (setuptools_scm), the rest builds psycopg2
 RUN apt-get update \
-    && apt-get install -y git npm \
-    && pip3 install --upgrade pip setuptools \
-    && python3 setup.py compile_assets \
-    && pip3 install --user gunicorn \
-    && pip3 install --user .
+    && apt-get install -y --no-install-recommends git build-essential libpq-dev \
+    && rm -rf /var/lib/apt/lists/*
 
-# Second stage
-FROM python:3.11-slim
+COPY . /app
+COPY --from=frontend /app/asreview/webapp/build /app/asreview/webapp/build
+RUN pip3 install --no-cache-dir --upgrade pip setuptools \
+    && pip3 install --no-cache-dir --user . gunicorn psycopg2
+
+# Final image, without build tools
+FROM python:3.15-slim
 
 VOLUME /project_folder
 
 WORKDIR /app
 
-# Install psycopg2 as this can't be done in the first stage
-# https://stackoverflow.com/a/65352673
+# psycopg2 is built in the builder stage and needs the libpq runtime library
 RUN apt-get update \
-    && apt-get install -y build-essential libpq-dev\
-    && pip3 install --user psycopg2
+    && apt-get install -y --no-install-recommends libpq5 \
+    && rm -rf /var/lib/apt/lists/*
 
 COPY --from=builder /root/.local /root/.local
 

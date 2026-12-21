@@ -1,7 +1,7 @@
 import axios from "axios";
 
 class UtilsAPI {
-  static fetchFAQ = ({ queryKey }) => {
+  static fetchFAQ = () => {
     const url =
       "https://raw.githubusercontent.com/asreview/asreview/main/asreview/webapp/help.json";
     return new Promise((resolve, reject) => {

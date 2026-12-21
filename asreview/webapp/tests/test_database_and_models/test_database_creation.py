@@ -2,6 +2,7 @@ import pytest
 import sqlalchemy
 from sqlalchemy import create_engine
 
+from asreview.webapp import DB
 from asreview.webapp.utils import asreview_path
 
 
@@ -29,3 +30,13 @@ def test_if_db_table_exists(auth_app, table):
     engine = create_engine(f"sqlite:///{get_db_path()}")
     table_names = sqlalchemy.inspect(engine).get_table_names()
     assert table in table_names
+
+
+# a database server that restarts closes the connections in the pool, they
+# are replaced instead of failing the next request
+def test_closed_pooled_connection_is_replaced(auth_app):
+    with DB.engine.connect() as conn:
+        dbapi_connection = conn.connection.dbapi_connection
+    dbapi_connection.close()
+
+    assert DB.session.execute(sqlalchemy.text("SELECT 1")).scalar() == 1

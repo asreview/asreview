@@ -225,7 +225,7 @@ class ProjectAPI {
     });
   }
 
-  static fetchDatasetReaders({ queryKey }) {
+  static fetchDatasetReaders() {
     const url = api_url + `dataset_readers`;
     return new Promise((resolve, reject) => {
       axios
@@ -309,7 +309,7 @@ class ProjectAPI {
     });
   }
 
-  static fetchLearners({ queryKey }) {
+  static fetchLearners() {
     const url = api_url + `learners`;
     return new Promise((resolve, reject) => {
       axios
