@@ -204,7 +204,7 @@ def _cli_simulate(argv):
         if args.n_prior_included > 0:
             r = check_random_state(args.prior_seed)
 
-            included_idx = np.where(db.input["included"] == 1)[0]
+            included_idx = np.where(sim.labels == 1)[0]
             if len(included_idx) < args.n_prior_included:
                 raise ValueError(
                     f"Number of included priors requested ({args.n_prior_included})"
@@ -216,7 +216,7 @@ def _cli_simulate(argv):
         if args.n_prior_excluded > 0:
             r = check_random_state(args.prior_seed)
 
-            excluded_idx = np.where(db.input["included"] == 0)[0]
+            excluded_idx = np.where(sim.labels == 0)[0]
             if len(excluded_idx) < args.n_prior_excluded:
                 raise ValueError(
                     f"Number of excluded priors requested ({args.n_prior_excluded})"
