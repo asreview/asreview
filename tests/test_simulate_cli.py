@@ -250,6 +250,29 @@ alpha = 5
     assert all(recorded["querier"] == "max")
 
 
+def test_grouped_priors_with_conflicting_labels(tmp_path, tmp_project):
+    data_path = tmp_path / "conflicting.csv"
+    data_path.write_text(
+        "title,abstract,included\n"
+        "Repeated title,Same abstract,0\n"
+        "Repeated title,Same abstract,1\n"
+        "Another title,Other abstract,0\n"
+    )
+    argv = (
+        f"{data_path} -o {tmp_project} --group-similar-records "
+        "--n-prior-included 1 --n-prior-excluded 1 --prior-seed 1"
+    ).split()
+    with pytest.warns(UserWarning, match="conflicting labels"):
+        _cli_simulate(argv)
+
+    with asr.Project.load(tmp_project, tmp_path).db as db:
+        assert db.input["included"].tolist() == [0, 1, 0]
+        results = db.get_results_table(groups=True).sort_values("record_id")
+        assert results["record_id"].tolist() == [0, 1, 2]
+        assert results["label"].tolist() == [1, 1, 0]
+        assert results["querier"].isna().all()
+
+
 def test_grouped_records(tmp_path, demo_data, tmp_project, tmpdir):
     data_path = tmp_path / "duplicate_data.csv"
     duplicate_demo_data = pd.concat([demo_data, demo_data])
