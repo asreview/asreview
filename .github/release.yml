@@ -1,0 +1,21 @@
+changelog:
+  categories:
+    - title: Bug fixes
+      labels:
+        - bug
+    - title: New features and enhancements
+      labels:
+        - enhancement
+    - title: Documentation
+      labels:
+        - documentation
+    - title: Dependencies
+      labels:
+        - dependencies
+    - title: Continuous integration and Docker
+      labels:
+        - CI
+        - Docker
+    - title: Other changes
+      labels:
+        - "*"
