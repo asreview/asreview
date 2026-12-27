@@ -114,17 +114,16 @@ def duplicated(df, pid="doi"):
 
     # get the texts, clean them and replace empty strings with None
 
-    try:
-        titles = df["title"]
-    except KeyError:
-        return df["abstract"]
-    try:
-        abstracts = df["abstract"]
-    except KeyError:
-        return df["title"]
-
-    s_title = pd.Series(titles).fillna("")
-    s_abstract = pd.Series(abstracts).fillna("")
+    # a missing title or abstract column counts as empty text
+    if "title" not in df.columns:
+        s_abstract = pd.Series(df["abstract"]).fillna("")
+        s_title = pd.Series("", index=s_abstract.index)
+    elif "abstract" not in df.columns:
+        s_title = pd.Series(df["title"]).fillna("")
+        s_abstract = pd.Series("", index=s_title.index)
+    else:
+        s_title = pd.Series(df["title"]).fillna("")
+        s_abstract = pd.Series(df["abstract"]).fillna("")
 
     s = (
         (s_title + " " + s_abstract)
