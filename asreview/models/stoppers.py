@@ -251,5 +251,5 @@ class NConsecutiveIrrelevant(BaseEstimator):
         """
 
         return bool(
-            len(results) > self.n and sum(results["label"].iloc[-self.n :]) == 0
+            len(results) >= self.n and sum(results["label"].iloc[-self.n :]) == 0
         )
