@@ -47,3 +47,13 @@ def test_mix_indices_int_seed_draws_per_item():
     n_from_2 = sum(i >= 100 for i in mixed)
     assert 0 < n_from_2 < len(mixed)
     assert mixed == _mix_indices(idx_1, idx_2, mix_probability=0.5, random_state=0)
+
+
+def test_max_uncertainty_defaults_to_probability_midpoint():
+    # With probabilities and no u, the uncertainty part ranks around 0.5.
+    from asreview.models.queriers import HybridMaxUncertainty
+    from asreview.models.queriers import Uncertainty
+
+    p = np.array([0.05, 0.5, 0.95, 0.4])
+    mixed = HybridMaxUncertainty(probability=0.0, random_state=0).query(p)
+    assert list(mixed) == list(Uncertainty().query(p))

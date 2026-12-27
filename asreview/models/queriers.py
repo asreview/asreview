@@ -210,7 +210,7 @@ class HybridMaxUncertainty(QueryMixin, BaseEstimator):
     name = "max_uncertainty"
     label = "Mixed (95% Maximum and 5% Uncertainty)"
 
-    def __init__(self, probability=0.95, u=None, proba=None, random_state=None):
+    def __init__(self, probability=0.95, u=None, proba=True, random_state=None):
         self.probability = probability
         self.u = u
         self.proba = proba
