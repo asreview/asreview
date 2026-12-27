@@ -18,6 +18,7 @@ import contextlib
 import logging
 import re
 import shutil
+from dataclasses import replace
 from pathlib import Path
 
 import numpy as np
@@ -173,7 +174,9 @@ def _cli_simulate(argv):
                 n_query=args.n_query,
             )
         else:
-            cycle_meta = get_ai_config(args.ai.lower())["value"]
+            cycle_meta = replace(
+                get_ai_config(args.ai.lower())["value"], n_query=args.n_query
+            )
 
         cycles = [
             ActiveLearningCycle(
