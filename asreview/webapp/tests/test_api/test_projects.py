@@ -1382,3 +1382,42 @@ def test_flatten_tags():
 
     no_tags = _flatten_tags(df.copy(), tags_config=None)
     assert list(no_tags.columns) == ["record_id"]
+
+
+def test_review_and_export_after_ranking_table_loss(client, user):
+    records = [
+        {"title": "Prior Relevant", "abstract": "A", "label_included": 1},
+        {"title": "Prior Irrelevant", "abstract": "B", "label_included": 0},
+        {"title": "Unseen A", "abstract": "C", "label_included": ""},
+        {"title": "Unseen B", "abstract": "D", "label_included": ""},
+    ]
+    response = au.create_project(client, file=(_create_csv_bytes(records), "test.csv"))
+    assert response.status_code == 201
+    project_id = response.json["id"]
+    project = asr.Project(asreview_path() / project_id, project_id=project_id)
+
+    with project.db as db:
+        db._conn.execute("DROP TABLE last_ranking")
+        db._conn.commit()
+
+    response = au.get_project_current_document(client, project)
+    assert response.status_code == 200
+    assert response.json == {"result": None, "status": "setup"}
+
+    # Export must also work as the first access to a damaged database.
+    with project.db as db:
+        db._conn.execute("DROP TABLE last_ranking")
+        db._conn.commit()
+
+    for collection, expected in [
+        ("relevant", {"Prior Relevant"}),
+        ("irrelevant", {"Prior Irrelevant"}),
+        ("not_seen", {"Unseen A", "Unseen B"}),
+    ]:
+        response = au.export_project_dataset(
+            client, project, "csv", collections=[collection]
+        )
+        assert response.status_code == 200
+        exported = list(csv.DictReader(StringIO(response.data.decode("utf-8"))))
+        assert {row["title"] for row in exported} == expected
+        assert len(exported) == len(expected)
