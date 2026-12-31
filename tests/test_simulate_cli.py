@@ -132,6 +132,19 @@ def test_models(model, tmpdir, demo_data_path, tmp_project):
     assert all(results["querier"][10:] == "max")
 
 
+def test_n_query_with_ai_preset(tmp_project, demo_data_path, tmpdir):
+    argv = (
+        f"{demo_data_path} -o {tmp_project} --prior-idx 0 9 --ai elas_u4 "
+        "--n-query 3 --n-stop 11"
+    ).split()
+    _cli_simulate(argv)
+
+    with asr.Project.load(tmp_project, tmpdir).db as db:
+        results = db.get_results_table()
+
+    assert results["training_set"][2:].to_list() == [2, 2, 2, 5, 5, 5, 8, 8, 8]
+
+
 def test_no_balancing(tmp_project, demo_data_path, tmpdir):
     argv = f"{demo_data_path} -o {tmp_project} -c nb -q max -e tfidf".split()
     _cli_simulate(argv)
