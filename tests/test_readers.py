@@ -149,6 +149,28 @@ def test_nan_values_ris():
     assert records[2].doi is None
 
 
+def test_ris_mixed_title_and_abstract_tags(tmp_path):
+    fp = tmp_path / "mixed_tags.ris"
+    fp.write_text(
+        "TY  - JOUR\n"
+        "T1  - Title stored in T1 (Ovid style)\n"
+        "N2  - Abstract stored in N2.\n"
+        "ER  - \n\n"
+        "TY  - JOUR\n"
+        "TI  - Title stored in TI (other database style)\n"
+        "AB  - Abstract stored in AB.\n"
+        "ER  - \n",
+        encoding="utf-8",
+    )
+
+    records = load_records(fp)
+
+    assert [(record.title, record.abstract) for record in records] == [
+        ("Title stored in T1 (Ovid style)", "Abstract stored in N2."),
+        ("Title stored in TI (other database style)", "Abstract stored in AB."),
+    ]
+
+
 def test_nan_values_csv():
     fp = Path("tests", "demo_data", "missing_values.csv")
     records = _from_file(fp)
