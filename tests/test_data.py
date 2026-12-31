@@ -106,6 +106,24 @@ def test_duplicated():
     assert result.equals(pd.Series([False, False, True, True, True, True, True, True]))
 
 
+def test_duplicated_without_title_or_abstract_column():
+    data = pd.DataFrame(
+        {
+            "abstract": ["A1", "A2", "A1"],
+            "doi": ["10.1/a", "10.1/b", "10.1/c"],
+        }
+    )
+    assert duplicated(data).equals(pd.Series([False, False, True]))
+
+    data = pd.DataFrame(
+        {
+            "title": ["T1", "T2", "T3"],
+            "doi": ["10.1/a", "10.1/b", "10.1/a"],
+        }
+    )
+    assert duplicated(data).equals(pd.Series([False, False, True]))
+
+
 def test_duplicated_empty_pid():
     data = pd.DataFrame(
         {
