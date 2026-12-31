@@ -15,6 +15,7 @@
 __all__ = []
 
 import time
+import warnings
 from collections import defaultdict
 
 import numpy as np
@@ -149,6 +150,34 @@ def _assert_no_conflicts_in_groups(labels, groups):
         group_to_label[group_id] = label
 
 
+def _resolve_group_labels(labels, groups):
+    """Mark all duplicates of relevant records as relevant for simulation."""
+    labels = labels.copy()
+    # Record IDs are positions, even when a Series has a custom index.
+    values = labels.iat if isinstance(labels, pd.Series) else labels
+    # Keep the original value so boolean labels retain their dtype.
+    relevant_labels = {}
+    for group_id, record_id in groups:
+        label = values[record_id]
+        if label == 1:
+            relevant_labels[group_id] = label
+
+    changed = False
+    for group_id, record_id in groups:
+        if group_id in relevant_labels and values[record_id] == 0:
+            values[record_id] = relevant_labels[group_id]
+            changed = True
+
+    if changed:
+        warnings.warn(
+            "Duplicate groups contain conflicting labels. All records in these "
+            "groups will be treated as relevant for this simulation.",
+            UserWarning,
+            stacklevel=3,
+        )
+    return labels
+
+
 class Simulate:
     """ASReview simulation class.
 
@@ -184,7 +213,8 @@ class Simulate:
         that X is the feature matrix or input to the estimator. Default is False.
     groups: list[tuple[int, int]] | None
         List of tuples (group_id, record_id). If this is not None, records in the same
-        group will be labeled at the same time in the simulation.
+        group will be labeled at the same time in the simulation. If any record
+        in a group is relevant, all records in that group are treated as relevant.
     """
 
     def __init__(
@@ -198,18 +228,13 @@ class Simulate:
         groups=None,
     ):
         self.X = X
-        self.labels = labels
+        self.labels = (
+            _resolve_group_labels(labels, groups) if groups is not None else labels
+        )
         self.cycles = cycles
         self.stopper = stopper
         self.skip_transform = skip_transform
         self.print_progress = print_progress
-        if groups is not None:
-            try:
-                _assert_no_conflicts_in_groups(labels, groups)
-            except AssertionError as e:
-                raise ValueError(
-                    f"Groups should not contain conflicting labels: {e}"
-                ) from e
         self.groups = groups
 
     @property
@@ -316,7 +341,7 @@ class Simulate:
                 labeled = self.label(ranked_pool_record_ids[:n_query], cycle=cycle)
 
                 pbar_rel.update(labeled["label"].sum())
-                pbar_total.update(n_query)
+                pbar_total.update(len(labeled))
 
             if hasattr(self, "_X_features"):
                 del self._X_features

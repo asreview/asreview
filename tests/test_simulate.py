@@ -1,3 +1,4 @@
+import numpy as np
 import pandas as pd
 import pytest
 
@@ -27,6 +28,34 @@ def test_assert_no_conflicts_in_groups(labels, groups, should_raise):
             _assert_no_conflicts_in_groups(labels, groups)
     else:
         _assert_no_conflicts_in_groups(labels, groups)
+
+
+@pytest.mark.parametrize(
+    "label_type",
+    [
+        list,
+        np.array,
+        pd.Series,
+        lambda x: pd.Series(x, dtype=bool, index=range(10, 17)),
+    ],
+)
+def test_simulate_conflicting_group_labels(label_type):
+    labels = label_type([0, 1, 0, 0, 1, 0, 0])
+    groups = [(0, 0), (0, 1), (2, 2), (2, 3), (4, 4), (4, 5)]
+    cycle = asr.ActiveLearningCycle(querier=TopDown())
+
+    with pytest.warns(UserWarning, match="conflicting labels"):
+        sim = asr.Simulate(np.arange(len(labels)), labels, cycle, groups=groups)
+
+    # Start with an excluded duplicate, then stop after the last relevant group.
+    sim.label([0])
+    sim.review()
+
+    assert list(labels) == [0, 1, 0, 0, 1, 0, 0]
+    assert list(sim.labels) == [1, 1, 0, 0, 1, 1, 0]
+    assert sim._results["record_id"].tolist() == [0, 1, 2, 3, 4, 5]
+    assert sim._results["label"].tolist() == [1, 1, 0, 0, 1, 1]
+    assert sim._results["label"].sum() == sum(sim.labels)
 
 
 @pytest.mark.parametrize("balancer", ["balanced", None])
