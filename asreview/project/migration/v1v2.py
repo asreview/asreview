@@ -59,9 +59,12 @@ def _project_data_converter_v1_v2(project_config, project_folder):
 
 def _to_unix_seconds(s):
     """Convert datetime strings to Unix seconds with microsecond precision."""
+    # Version 1 left out the fraction if the microseconds were zero, so the format can
+    # differ per value. "ISO8601" fails on the 0 in projects converted from version 0.
+    times = pandas.to_datetime(s, format="mixed")
     # Pin the unit: pandas 3 infers it (microseconds for these strings), where
     # pandas 2 always used nanoseconds.
-    return pandas.to_datetime(s).dt.as_unit("ns").astype("int64") // int(1e3) / int(1e6)
+    return times.dt.as_unit("ns").astype("int64") // int(1e3) / int(1e6)
 
 
 def _project_state_converter_v1_v2(review_path):

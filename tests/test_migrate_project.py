@@ -9,6 +9,7 @@ import pytest
 
 import asreview as asr
 from asreview.project.migration import detect_version
+from asreview.project.migration.v1v2 import _to_unix_seconds
 from asreview.project.schema import SCHEMA
 
 
@@ -72,3 +73,29 @@ def test_project_migration_2_to_3(tmpdir, asreview_v2_project):
     with open(asreview_v2_project, "rb") as f:
         project = asr.Project.load(f, tmpdir, safe_import=True)
     assert_valid_project(project)
+
+
+@pytest.mark.parametrize(
+    "times",
+    [
+        # Version 1 left out the fraction if the microseconds were zero
+        ["2025-05-06 17:10:24.123456", "2025-05-06 17:10:25"],
+        ["2025-05-06 17:10:25", "2025-05-06 17:10:24.123456"],
+        # Projects converted from version 0 have 0 as the time of their old labels
+        [0, "2025-05-06 17:10:24.123456"],
+    ],
+)
+def test_to_unix_seconds(times):
+    expected = {
+        0: datetime(1970, 1, 1, tzinfo=UTC),
+        "2025-05-06 17:10:24.123456": datetime(
+            2025, 5, 6, 17, 10, 24, 123456, tzinfo=UTC
+        ),
+        "2025-05-06 17:10:25": datetime(2025, 5, 6, 17, 10, 25, tzinfo=UTC),
+    }
+
+    result = _to_unix_seconds(pandas.Series(times))
+
+    assert result.tolist() == pytest.approx(
+        [expected[time].timestamp() for time in times], abs=1e-6
+    )
