@@ -753,3 +753,39 @@ def test_fix_old_v2_decision_changes_triggers_work(tmpdir):
         assert len(changes) == 2
         assert changes.iloc[1]["record_id"] == 0
         assert changes.iloc[1]["label"] == 1  # old label preserved by trigger
+
+
+@pytest.mark.parametrize("reader", ["get_pool", "get_unlabeled", "query_top_ranked"])
+def test_recover_missing_ranking_from_each_reader(db, reader):
+    db.input.add_records([Record(0, "A"), Record(1, "B"), Record(2, "C")])
+    db.label_record(0, 1)
+    db._conn.execute("DROP TABLE last_ranking")
+    db._conn.commit()
+
+    # The first caller after an interrupted write must be safe: it need not
+    # have called get_last_ranking_table first.
+    if reader == "query_top_ranked":
+        with pytest.raises(ValueError, match="Failed to query top ranked record"):
+            db.query_top_ranked()
+    elif reader == "get_unlabeled":
+        assert db.get_unlabeled().to_list() == [1, 2]
+    else:
+        assert db.get_pool().empty
+
+    assert db.get_last_ranking_table().empty
+    assert db.get_results_table()["label"].to_list() == [1]
+    db.add_last_ranking([2, 1, 0], "nb", "max", "balanced", "tfidf", 1)
+    assert db.get_pool().to_list() == [2, 1]
+    assert db.query_top_ranked()["record_id"].to_list() == [2]
+
+
+def test_get_unlabeled_includes_unranked_records_after_ranking_loss(db):
+    db.input.add_records([Record(i, str(i)) for i in range(5)])
+    db.input.set_groups([(0, 0), (0, 1), (3, 3), (3, 4)])
+    db.label_record(0, 1)
+    db.add_last_ranking([3], "nb", "max", "balanced", "tfidf", 1)
+
+    # Keep ranked records in ranking order; include previously unranked
+    # records (and duplicate group members when requested) for export.
+    assert db.get_unlabeled().to_list() == [3, 2]
+    assert db.get_unlabeled(groups=True).to_list() == [3, 2, 4]

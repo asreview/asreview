@@ -462,6 +462,12 @@ class Database:
             )
         )
 
+    def _ensure_last_ranking_table(self):
+        """Recover a missing derived ranking table before accessing it."""
+        # The CREATE is a no-op for healthy databases. Do not modify review
+        # decisions or fabricate a model ranking when the table was lost.
+        self._conn.execute(CREATE_LAST_RANKING_TABLE_SQL).close()
+
     def get_last_ranking_table(self):
         """Get the ranking from the state.
 
@@ -473,14 +479,7 @@ class Database:
             'training_set' and 'time'. It has one row for each record in the
             dataset, and is ordered by ranking.
         """
-        # Self-heal a `last_ranking` table that was lost by an earlier interrupted
-        # write, so reads (and `exist_new_labeled_records`, which runs before the
-        # write path in `run_model`) keep working on an already-broken database.
-        cur = self._conn.cursor()
-        cur.execute(CREATE_LAST_RANKING_TABLE_SQL)
-        self._conn.commit()
-        cur.close()
-
+        self._ensure_last_ranking_table()
         return pd.read_sql_query(
             "SELECT * FROM last_ranking",
             self._conn,
@@ -533,6 +532,7 @@ class Database:
         con.commit()
 
     def query_top_ranked(self, user_id=None):
+        self._ensure_last_ranking_table()
         model_string = ", ".join(MODEL_COLUMNS)
         top_record_string = ", ".join(f"top_record.{col}" for col in MODEL_COLUMNS)
         con = self._conn
@@ -776,6 +776,7 @@ class Database:
             returned.
         """
 
+        self._ensure_last_ranking_table()
         return pd.read_sql_query(
             f"""SELECT record_id, last_ranking.ranking
                 FROM last_ranking
@@ -793,7 +794,8 @@ class Database:
         """Get the unlabeled record ids in ranking order.
 
         Records that have no label or no entry in the results table are considered
-        unlabeled.
+        unlabeled. Records without a ranking are returned after ranked records,
+        in record ID order.
 
         Parameters
         ----------
@@ -813,14 +815,15 @@ class Database:
                 f"AND record_id IN (SELECT group_id FROM {self.record_table_name})"
             )
 
+        self._ensure_last_ranking_table()
         return pd.read_sql_query(
             f"""SELECT record_id, last_ranking.ranking
-            FROM last_ranking
-            JOIN {self.record_table_name} USING (record_id)
+            FROM {self.record_table_name}
+            LEFT JOIN last_ranking USING (record_id)
             LEFT JOIN results USING (record_id)
             WHERE (results.record_id IS NULL OR results.label IS NULL)
             {sql_group_filter}
-            ORDER BY ranking
+            ORDER BY ranking IS NULL, ranking, record_id
             """,
             self._conn,
         )["record_id"]
