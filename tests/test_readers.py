@@ -1,3 +1,4 @@
+from io import BytesIO
 from pathlib import Path
 from urllib.request import urlretrieve
 
@@ -118,9 +119,30 @@ def test_asreview_labels_ris(record_i, included):
         assert records[record_i].included == included
 
 
+@mark.parametrize("encoding", ["utf-8", "utf-8-sig", "ISO-8859-1"])
+@mark.parametrize("as_url", [False, True], ids=["file", "url"])
+def test_ris_first_record(tmp_path, monkeypatch, encoding, as_url):
+    data = (
+        "TY  - JOUR\nTI  - Café\nAB  - Étude\nN1  - ASReview_relevant\nER  - \n\n"
+        "TY  - JOUR\nTI  - River\nAB  - Water\nN1  - ASReview_irrelevant\nER  - \n"
+    ).encode(encoding)
+    if as_url:
+        fp = "https://example.org/studies.ris"
+        monkeypatch.setattr("asreview.data.ris.urlopen", lambda _: BytesIO(data))
+    else:
+        fp = tmp_path / "studies.ris"
+        fp.write_bytes(data)
+
+    records = RISReader.read_records(fp, dataset_id="studies")
+    assert [(r.title, r.abstract, r.included) for r in records] == [
+        ("Café", "Étude", 1),
+        ("River", "Water", 0),
+    ]
+
+
 def test_multiline_tags_ris():
     fp = Path("tests", "demo_data", "baseline_tag_and_field_definitions_lists.ris")
-    entries = rispy.load(fp, encoding="utf-8")
+    entries = rispy.load(fp, encoding="utf-8-sig")
     assert entries[0]["notes"] == ["Notes 1", "Notes 2"]
 
 

@@ -142,7 +142,8 @@ class RISReader(BaseReader):
         ValueError
             File with unrecognized encoding is used as input.
         """
-        encodings = ["utf-8", "utf-8-sig", "ISO-8859-1"]
+        # Plain UTF-8 leaves a leading BOM on the first TY tag without raising.
+        encodings = ["utf-8-sig", "ISO-8859-1"]
         entries = None
         for encoding in encodings:
             try:
