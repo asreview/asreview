@@ -18,6 +18,7 @@ __all__ = ["CSVReader"]
 from typing import ClassVar
 
 import pandas as pd
+from pandas.io.common import get_handle
 
 from asreview.data.base import BaseReader
 from asreview.data.record import Record
@@ -49,14 +50,41 @@ class CSVReader(BaseReader):
         list:
             List with entries.
         """
-        for encoding in ["utf-8", "ISO-8859-1"]:
+        start = fp.tell() if hasattr(fp, "seekable") and fp.seekable() else None
+        for encoding in ["utf-8-sig", "ISO-8859-1"]:
             try:
-                return pd.read_csv(fp, sep=None, encoding=encoding, engine="python")
+                with get_handle(
+                    fp, "r", encoding=encoding, compression="infer"
+                ) as handles:
+                    stream = handles.handle
+                    sep = cls._single_column_separator(stream)
+                    return pd.read_csv(stream, sep=sep, engine="python")
             except UnicodeDecodeError:
-                # if unicode error, go to next encoding
-                continue
+                if start is not None:
+                    fp.seek(start)
 
         raise UnicodeDecodeError("The encoding of the file is not supported.")
+
+    @classmethod
+    def _single_column_separator(cls, stream):
+        # Without a delimiter, the sniffer can split "title" on "t".
+        # Keep automatic detection unless the entire header names one field.
+        if not hasattr(stream, "seekable") or not stream.seekable():
+            return None
+
+        start = stream.tell()
+        header = next((line for line in stream if line.strip()), "")
+        stream.seek(start)
+        # Preserve tabs, which may delimit an unnamed column.
+        name = header.lstrip("\ufeff").strip(" \r\n").strip('"').strip(" ").lower()
+        if any(
+            name in cls.__alternative_column_names__[field]
+            for field in ("title", "abstract")
+        ):
+            # A NUL delimiter keeps punctuation in the text, even when a
+            # comma would otherwise make pandas infer an implicit index.
+            return "\0"
+        return None
 
 
 class CSVWriter:

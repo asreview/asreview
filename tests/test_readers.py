@@ -1,3 +1,5 @@
+import gzip
+from io import BytesIO
 from pathlib import Path
 from urllib.request import urlretrieve
 
@@ -9,6 +11,7 @@ import asreview as asr
 from asreview.data.loader import _from_file
 from asreview.data.loader import load_records
 from asreview.data.ris import RISReader
+from asreview.data.tabular import CSVReader
 
 
 def test_default_reader_loading():
@@ -50,6 +53,77 @@ def test_reader(test_file, n_lines, ignore_col):
     for col in cols:
         values = [getattr(record, col) for record in records]
         assert len(values) == n_lines
+
+
+@mark.parametrize(
+    "suffix,header,field,encoding",
+    [
+        (".csv", "title", "title", "utf-8"),
+        (".csv", '"Abstract"', "abstract", "utf-8-sig"),
+        (".tsv", "primary_title", "title", "ISO-8859-1"),
+        (".tab", "abstract note", "abstract", "utf-8"),
+    ],
+)
+def test_single_column_reader(tmp_path, suffix, header, field, encoding):
+    fp = tmp_path / f"records{suffix}"
+    value = '"Health, care and costs"' if suffix == ".csv" else "Health, care and costs"
+    fp.write_text(f"{header}\n{value}\nCafé study\n", encoding=encoding)
+
+    records = _from_file(fp)
+
+    assert [getattr(record, field) for record in records] == [
+        "Health, care and costs",
+        "Café study",
+    ]
+
+
+@mark.parametrize("first", ["One", "One,Alpha"])
+def test_single_column_does_not_infer_index(first):
+    stream = BytesIO(f"title\n{first}\nTwo,Beta\n".encode())
+
+    assert CSVReader.read_data(stream)["title"].tolist() == [first, "Two,Beta"]
+
+
+def test_single_column_compressed(tmp_path):
+    fp = tmp_path / "titles.csv.gz"
+    with gzip.open(fp, "wt", encoding="utf-8-sig") as stream:
+        stream.write('\n" Title "\nCafé study\n')
+
+    records = CSVReader.read_records(fp, dataset_id=None)
+
+    assert [record.title for record in records] == ["Café study"]
+
+
+def test_csv_reader_without_seekable():
+    class ReadOnlyStream:
+        def __init__(self):
+            self.buffer = iter(["title,abstract\n", "A,B\n"])
+
+        def read(self):
+            return "".join(self.buffer)
+
+        def readline(self):
+            return next(self.buffer, "")
+
+        def __iter__(self):
+            return self.buffer
+
+    assert CSVReader.read_data(ReadOnlyStream()).values.tolist() == [["A", "B"]]
+
+
+def test_single_column_latin1_buffer():
+    stream = BytesIO("abstract\nCafé study\n".encode("ISO-8859-1"))
+
+    assert CSVReader.read_data(stream)["abstract"].tolist() == ["Café study"]
+    assert not stream.closed
+
+
+@mark.parametrize("header", ["title\t", "\ttitle", "title;abstract", "title,abstract"])
+def test_csv_reader_preserves_delimiters(header):
+    separator = next(char for char in header if char in "\t;,")
+    stream = BytesIO(f"{header}\nA{separator}B\n".encode())
+
+    assert CSVReader.read_data(stream).values.tolist() == [["A", "B"]]
 
 
 @mark.internet_required
