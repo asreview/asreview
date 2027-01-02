@@ -174,6 +174,17 @@ def test_nan_values_csv():
     assert records[2].doi is None
 
 
+def test_included_labels_csv_ignore_case_and_whitespace(tmpdir):
+    fp = Path(tmpdir, "labels.csv")
+    fp.write_text(
+        "title,abstract,included\nt0,a0,Yes\nt1,a1,NO\nt2,a2, y \nt3,a3,N\nt4,a4,\n"
+    )
+
+    records = _from_file(fp)
+
+    assert [record.included for record in records] == [1, 0, 1, 0, None]
+
+
 @mark.internet_required
 def test_load_records_from_url(tmpdir):
     url = "https://zenodo.org/api/records/1162952/files/Hall.csv/content"
