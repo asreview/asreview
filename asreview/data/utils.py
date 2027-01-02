@@ -205,8 +205,9 @@ def standardize_included_label(value):
         "y": 1,
         "n": 0,
     }
-    if value in replacement_dict:
-        return replacement_dict[value]
+    key = value.strip().lower() if isinstance(value, str) else value
+    if key in replacement_dict:
+        return replacement_dict[key]
     else:
         return value
 
