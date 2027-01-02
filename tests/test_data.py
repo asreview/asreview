@@ -106,6 +106,27 @@ def test_duplicated():
     assert result.equals(pd.Series([False, False, True, True, True, True, True, True]))
 
 
+def test_duplicated_doi_resolver_and_scheme_prefixes():
+    data = pd.DataFrame(
+        {
+            "doi": [
+                "10.1000/xyz",
+                "https://dx.doi.org/10.1000/xyz",
+                "http://dx.doi.org/10.1000/XYZ",
+                "doi:10.1000/xyz",
+                "DOI: 10.1000/xyz",
+                "10.1000/abc",
+            ],
+            "title": ["T1", "T2", "T3", "T4", "T5", "T6"],
+            "abstract": ["A1", "A2", "A3", "A4", "A5", "A6"],
+        }
+    )
+
+    result = duplicated(data)
+
+    assert result.equals(pd.Series([False, True, True, True, True, False]))
+
+
 def test_duplicated_without_title_or_abstract_column():
     data = pd.DataFrame(
         {

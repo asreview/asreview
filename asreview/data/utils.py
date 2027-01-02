@@ -102,7 +102,7 @@ def duplicated(df, pid="doi"):
             s_pid = df[pid].str.strip().replace("", None)
             if pid == "doi":
                 s_pid = s_pid.str.lower().str.replace(
-                    r"^https?://(www\.)?doi\.org/", "", regex=True
+                    r"^(?:https?://(?:www\.|dx\.)?doi\.org/|doi:\s*)", "", regex=True
                 )
         else:
             s_pid = df[pid]
