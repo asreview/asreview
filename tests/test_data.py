@@ -34,6 +34,13 @@ def test_fuzzy_finder(keywords, record_id):
         assert fuzzy_find(db.input, keywords)[0] == record_id
 
 
+@mark.parametrize("keywords", ["???", "  ", "-"])
+def test_fuzzy_finder_keywords_without_words(keywords):
+    fp = Path("tests", "demo_data", "embase.csv")
+    with asr.load_dataset(fp) as db:
+        assert fuzzy_find(db.input, keywords) == []
+
+
 @mark.internet_required
 @mark.parametrize(
     "data_name",

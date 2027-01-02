@@ -21,12 +21,13 @@ import numpy as np
 
 from asreview.utils import _format_to_str
 
+_WORD_RE = re.compile(r"['\w]+")
+
 
 def _create_inverted_index(match_strings):
     index = {}
-    word = re.compile(r"['\w]+")
     for i, match in enumerate(match_strings):
-        tokens = word.findall(match.lower())
+        tokens = _WORD_RE.findall(match.lower())
         for token in tokens:
             if token in index:
                 if index[token][-1] != i:
@@ -54,8 +55,7 @@ def _get_fuzzy_scores(keywords, match_strings, threshold=0.9):
     inv_index = _create_inverted_index(match_strings)
 
     n_match = len(match_strings)
-    word = re.compile(r"['\w]+")
-    key_list = word.findall(keywords.lower())
+    key_list = _WORD_RE.findall(keywords.lower())
 
     ratios = np.zeros(n_match)
     for key in key_list:
@@ -111,6 +111,11 @@ def fuzzy_find(
     """
     if "title" not in data:
         raise ValueError("Cannot search dataset without titles.")
+
+    # Keywords without any word (e.g. "???" or spaces) match nothing. Scoring them
+    # would divide by zero and return the first records in the dataset instead.
+    if not _WORD_RE.search(keywords):
+        return []
 
     all_strings = data["title"].fillna("")
 
