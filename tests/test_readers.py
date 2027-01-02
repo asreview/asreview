@@ -218,6 +218,35 @@ ER  -
         assert record.included is None
 
 
+def test_ris_year_in_ris_date_format(tmpdir):
+    record = """TY  - JOUR
+PY  - 2004///
+TI  - This is the title
+ER  -
+
+TY  - JOUR
+PY  - 2005/05/01/
+TI  - This is the second title
+ER  -
+
+TY  - JOUR
+PY  - 2006
+TI  - This is another title
+ER  -
+
+TY  - JOUR
+PY  - ///
+TI  - This is a title without a year
+ER  -
+"""
+    fp = Path(tmpdir, "year_data.ris")
+    with open(fp, "w") as f:
+        f.write(record)
+
+    records = RISReader.read_records(fp, dataset_id="foo")
+    assert [record.year for record in records] == [2004, 2005, 2006, None]
+
+
 def test_ris_author_tags(tmpdir):
     record = """TY  - JOUR
 AU  - author0
