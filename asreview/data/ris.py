@@ -45,6 +45,16 @@ def _parse_label_from_notes(note_list):
                 return val
 
 
+def _year_from_ris_date(value):
+    """Keep the year part of a RIS date such as ``2004///`` or ``2004/05/01/``.
+
+    RIS writes ``PY`` as ``YYYY/MM/DD/other``, with empty parts left blank.
+    """
+    if isinstance(value, str) and "/" in value:
+        return value.split("/", 1)[0].strip() or None
+    return value
+
+
 def _remove_asreview_data_from_notes(note_list):
     """Remove ASReview data from notes.
 
@@ -195,6 +205,9 @@ class RISReader(BaseReader):
         df["authors"] = df["authors"].apply(convert_value_to_list)
         df["first_authors"] = df["first_authors"].apply(convert_value_to_list)
         df["authors"] = df["authors"] + df["first_authors"]
+
+        if "year" in df:
+            df["year"] = df["year"].apply(_year_from_ris_date)
 
         return super().clean_data(df)
 
