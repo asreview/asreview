@@ -114,7 +114,8 @@ class NLabeled(BaseEstimator):
     n: int, tuple
         Number of labels to stop the review at. If tuple, the first element is
         the number of relevant records to find, the second element is the number
-        of irrelevant records to find.
+        of irrelevant records to find. A two-item list, as read back from a JSON
+        or TOML config file, is treated the same as a tuple.
     """
 
     name = "n_labeled"
@@ -144,17 +145,20 @@ class NLabeled(BaseEstimator):
             True if the review should be stopped, False otherwise.
         """
 
-        if not isinstance(self.n, (int, tuple)):
+        # JSON and TOML configs have no tuples, so a pair comes back as a list.
+        n = tuple(self.n) if isinstance(self.n, list) else self.n
+
+        if not isinstance(n, (int, tuple)):
             raise ValueError("StopperN requires an integer or a tuple of integers")
 
-        if self.n == -1:
+        if n == -1:
             return False
 
-        if isinstance(self.n, int) and len(results) >= self.n:
+        if isinstance(n, int) and len(results) >= n:
             return True
 
-        if isinstance(self.n, tuple):
-            n_relevant, n_irrelevant = self.n
+        if isinstance(n, tuple):
+            n_relevant, n_irrelevant = n
             if (
                 sum(results["label"] == 1) >= n_relevant
                 and sum(results["label"] == 0) >= n_irrelevant
